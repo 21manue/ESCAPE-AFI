@@ -1,96 +1,129 @@
 extends RefCounted
-var held=[null,null]
-var toggle=[false,false]
-var prev=[false,false]
+var held
 var nearest
-var pose:=Vector2.ZERO
-var weight:=0.0
+var two=false
+var weight=0.0
 var actor
+var reach=0.0
+var extra=0.0
+var target:Vector3
+var spin:Basis
+var strength=1.0
+var last_yaw=0.0
+var locked=false
+var lift=0.0
 signal fx(id:String)
 signal tossed
-func parts():
-	return held.filter(func(x):return x!=null)
 
-func update(dt,cmd,player,angle,pitch,props):
-	actor=player
-	var origin=player.position+Vector3.UP*(.88-player.crouch*.31)
-	var forward=Vector3.FORWARD.rotated(Vector3.UP,angle)
-	var side=forward.cross(Vector3.UP)
+func motion(e,orbit):
+	if held and e is InputEventMouseButton and e.pressed and e.button_index in [4,5]:
+		extra=clampf(extra+(.24 if e.button_index==4 else -.24),-.18,2.38)
+	elif held and e is InputEventMouseMotion and Input.is_action_pressed("rotate_item"):
+		var right=Vector3.RIGHT.rotated(Vector3.UP,orbit.yaw)
+		spin=(Basis(Vector3.UP,-e.relative.x*.012)*Basis(right,-e.relative.y*.012)*spin).orthonormalized()
+	else:orbit.motion(e)
+
+func update(dt,cmd,p,yaw,pitch,props):
+	actor=p
+	var forward=Vector3.FORWARD.rotated(Vector3.UP,yaw)
+	var right=forward.cross(Vector3.UP)
+	var look=forward*cos(pitch)+Vector3.UP*sin(pitch)
+	var origin=p.position+Vector3.UP*(.95-p.crouch*.31)
 	nearest=null
-	var score=99.0
-	for ob in props:
-		if ob.served or ob.carried:continue
-		var delta=ob.position-origin
-		var distance=delta.length()
-		var alignment=forward.dot(delta.normalized())
-		if distance>1.92+minf(.62,ob.dims.x*.42) or alignment<-.38:continue
-		var rank=distance-.87*alignment-.62*float(ob.quest)
-		if rank<score:
-			var ray=PhysicsRayQueryParameters3D.create(origin,ob.position,1)
-			if player.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
-				score=rank
-				nearest=ob
-	for i in 2:
-		if not cmd.hands[i] and not toggle[i]:release(i)
-		if cmd.hands[i] and not prev[i] and not held[i] and nearest:
-			take(i,nearest,false)
-			nearest=null
-		prev[i]=cmd.hands[i]
-	if cmd.take:
-		if parts().size()>0:drop_all()
-		elif nearest:
-			take(0,nearest,true)
-			nearest=null
-	if cmd.throw and parts().size()>0:
+	if not cmd.grip:
+		locked=false
+		drop_all()
+	if not held:
+		var score=99.0
+		for ob in props:
+			if ob.served or ob.carried:continue
+			var point=ob.to_global(ob.to_local(origin).clamp(-ob.dims*.5,ob.dims*.5))
+			var delta=point-origin
+			var dist=delta.length()
+			var alignment=look.dot(delta.normalized())
+			if dist>2.14 or (alignment<.12 and dist>.91):continue
+			var center=look.dot(origin.direction_to(ob.position))
+			var rank=dist*.86-1.12*alignment-1.19*center-.21*float(ob.quest)
+			if center>.98 and ob.has_method("collapse"):rank-=.9
+			if rank<score:
+				var ray=PhysicsRayQueryParameters3D.create(origin,point,3,[ob.get_rid()])
+				if p.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+					score=rank
+					nearest=ob
+		if cmd.grip and cmd.start and not locked and nearest:take(nearest,yaw)
+	if not held:return
+	var o=held
+	if cmd.throw:
+		var spd=launch_speed(o)
 		tossed.emit()
+		drop_all(true)
+		# Cancel drift so a sudden camera flick still launches along the sight line.
+		o.apply_central_impulse((look*spd-o.linear_velocity)*o.mass)
+		if o.has_method("throw_limbs"):o.throw_limbs(look*spd)
+		o.apply_torque_impulse((right+.26*Vector3.UP)*minf(.85,o.mass*.09))
 		fx.emit("throw")
-		for i in 2:
-			if not held[i]:continue
-			var ob=held[i]
-			release(i,true)
-			ob.linear_velocity=forward*clampf(12.0-ob.mass*.85,3.8,11.8)+Vector3.UP*clampf(4.0-pitch*4-ob.mass*.19,1,7)
-			ob.angular_velocity=side*minf(6,7.0/ob.mass)
-	weight=0
-	pose=Vector2.ZERO
-	for i in 2:
-		var ob=held[i]
-		if not ob:continue
-		weight+=ob.mass
-		pose[1-i]=1.0
-		var large=ob.dims.x>.94 or ob.mass>5
-		if large:pose=Vector2.ONE
-		var offset=.45*(2*i-1) if not large or parts().size()>1 else 0.0
-		var goal=origin+forward*(.65+ob.dims.z*.42)+side*offset
-		goal.y+=clampf(-pitch*.63,-.23,.56)+maxf(0,ob.dims.y-.61)*.36
-		if ob.mass>=8:goal.y=ob.dims.y*.5+.014
-		var diff=goal-ob.position
-		if diff.length()>3.25:release(i);continue
-		var response=clampf(17.0-.76*ob.mass,5,16)
-		ob.linear_velocity=(diff*response+player.velocity*.64).limit_length(11)
-		var rot=(Basis(Vector3.UP,angle)*ob.global_basis.inverse()).get_rotation_quaternion()
-		if rot.w<0:rot=-rot
-		ob.angular_velocity=(Vector3(rot.x,rot.y,rot.z)*11).limit_length(6)
+		return
+	spin=(Basis(Vector3.UP,yaw-last_yaw)*spin).orthonormalized()
+	last_yaw=yaw
+	reach=lerpf(reach,extra,1-exp(-11*dt))
+	var extent=spin.transposed()*forward
+	var pad=extent.abs().dot(o.dims*.5)
+	var half=(spin.transposed()*Vector3.UP).abs().dot(o.dims*.5)
+	var high=clampf(4.0-.084*weight-.18*o.dims.length(),.46,3.8)*strength
+	var base=.51+pad
+	var y=origin.y+(.19 if two else .015)+sin(pitch)*((high+.42*reach) if pitch>0 else 1.49)
+	var ceiling=p.position.y+minf(4.95,1.19+high+.38*reach)
+	y=clampf(y,half+.028,maxf(half+.028,ceiling))
+	if weight>=o.drag_threshold*strength:y=half+.012
+	lift=clampf((y-origin.y)*.65,0,1)
+	var distance=base+reach*maxf(.42,cos(pitch))-.31*lift
+	target=Vector3(origin.x,y,origin.z)+forward*distance-right*(0 if two else .42)
+	var delta=target-o.position
+	if delta.length()>4.6 or o.position.distance_to(p.position)>6.9:
+		drop_all()
+		return
+	var gain=clampf(22.0-weight*.515,8.0,22.0)
+	var wanted=(delta*gain+p.velocity*.54).limit_length(clampf(13-weight*.34,4,13))
+	var force=((wanted-o.linear_velocity)*gain*1.52+Vector3.UP*9.8)*o.mass
+	o.apply_central_force(force.limit_length(minf(o.max_force*strength,weight*138)))
+	var q=(spin*o.global_basis.inverse()).get_rotation_quaternion()
+	if q.w<0:q=-q
+	var desired=(Vector3(q.x,q.y,q.z)*17).limit_length(6.7)
+	var inertia=o.get_inverse_inertia_tensor()
+	if absf(inertia.determinant())>.00000001:
+		var torque=inertia.inverse()*((desired-o.angular_velocity)*17)
+		o.apply_torque(torque.limit_length(44+weight*8))
 
-func take(i,ob,latched):
+func launch_speed(o):
+	var hands_multiplier=1.14 if two else 1.0
+	return clampf(17.5*strength*hands_multiplier/(1.0+o.mass*.127+o.dims.length()*.147)/o.difficulty,1.25,17.4)
+func take(ob,yaw):
+	held=ob
+	last_yaw=yaw
+	spin=ob.global_basis
+	target=ob.position
+	weight=ob.mass
+	two=ob.grips==2 or (ob.grips==0 and (weight>=3 or ob.dims.length()>1.38))
+	extra=0
+	reach=0
 	ob.add_collision_exception_with(actor)
 	ob.carried=true
 	ob.sleeping=false
-	ob.gravity_scale=0.0
-	toggle[i]=latched
-	held[i]=ob
+	ob.continuous_cd=true
+	if ob.has_method("collapse"):
+		ob.collapse()
+		spin=ob.global_basis
 	fx.emit("take")
-func release(i,quiet=false):
-	var ob=held[i]
-	if ob:
-		ob.remove_collision_exception_with(actor)
-		ob.carried=false
-		ob.gravity_scale=1
-		ob.linear_velocity=ob.linear_velocity.limit_length(5)
-		held[i]=null
-		toggle[i]=false
-		if not quiet:fx.emit("drop")
-func drop_all():
-	for i in 2:release(i)
+func drop_all(quiet=false):
+	if not held:return
+	held.remove_collision_exception_with(actor)
+	held.carried=false
+	held=null
+	weight=0
+	two=false
+	lift=0
+	locked=true
+	if not quiet:fx.emit("drop")
 func forget(ob):
-	for i in 2:
-		if held[i]==ob:release(i,true)
+	if held==ob:drop_all(true)
+

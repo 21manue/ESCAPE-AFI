@@ -103,9 +103,9 @@ func hud():
 	for i in 3:
 		var chip=panel(p,24+i*217,106,206,45,"344369",16)
 		chips.append(text(chip,["Burger","Pizza","Suc XXL"][i],0,0,206,45,22,W))
-	var bottom=panel(play,40,977,898,66,"192343ea",22,7)
-	text(bottom,"WASD   Mergi      Shift   Fugi      Spațiu   Sari      R   Cazi      Esc   Pauză",0,0,898,66,23,W,1,false)
-	hint=text(play,"",0,875,1920,70,30,W)
+	var bottom=panel(play,40,974,593,66,"192343ea",22,7)
+	text(bottom,"Tab   Rucsac      Spațiu ×2   Salt dublu      Esc   Pauză",0,0,593,66,21,W,1,false)
+	hint=text(play,"",0,840,1920,70,28,W)
 	note=text(play,"",0,221,1920,60,37,GOLD)
 	for t in [hint,note]:
 		t.add_theme_color_override("font_outline_color",Color(NAVY))
@@ -128,11 +128,11 @@ func progress(world,mission):
 func update(dt,hands,fallen,done):
 	timer-=dt
 	note.visible=timer>0
-	if fallen:hint.text="R   Ridică-te"
-	elif hands.parts().size()>0:
-		hint.text="E   Lasă      •      Q   Aruncă"
-		if hands.parts().any(func(o):return o.quest):hint.text+="      •      Du comanda la tejgheaua turcoaz"
-	elif hands.nearest:hint.text="E   Ia  "+hands.nearest.title.to_lower()+"      •      Ține clic stânga sau dreapta"
+	if fallen:hint.text="Pufi își revine..."
+	elif hands.held:
+		hint.text="Q   Aruncă      •      Rotiță   Distanță      •      Clic mijloc   Rotește"
+		if hands.held.quest:hint.text+="      •      La tejghea!"
+	elif hands.nearest:hint.text="Ține clic dreapta   •   "+hands.nearest.title
 	elif done:hint.text="Explorează în voie   •   Esc pentru o rundă nouă"
 	else:hint.text=""
 func headline(parent,txt,x,y,w,sz,col):
@@ -179,7 +179,7 @@ func display(kind):
 		if kind=="pause":
 			var card=panel(menu,535,92,850,899,NAVY,54,26)
 			text(card,"PAUZĂ",0,34,850,93,61,GOLD)
-			text(card,"Clic stânga / dreapta   •   Ține obiecte în mâini\nE   Ia / lasă       Q   Aruncă       R   Cazi / ridică-te\nC / Ctrl   Ghemuire       Rotiță   Zoom       F3   FPS\nT   Readuce comenzile nelivrate la locul lor",20,141,810,201,27,W,1,false)
+			text(card,"WASD   Mers    Shift   Sprint    Ctrl   Ghemuire    Spațiu ×2   Salt\nClic dreapta   Ține    Mijloc   Rotește    Q   Aruncă    Rotiță   Zoom\n1–4   Alege    Clic stânga   Folosește    R   Reumple    Tab   Rucsac\nT   Recuperează comenzile nelivrate       F3   FPS",20,141,810,201,23,W,1,false)
 			for i in 5:button(card,["resume","restart","options","home","exit"][i],["CONTINUĂ","REÎNCEPE","SETĂRI","MENIU PRINCIPAL","IEȘIRE"][i],153,379+i*98,544,79,[GOLD,AQUA,W,W,W][i])
 		if kind=="win":
 			var card=panel(menu,440,188,1040,686,NAVY,54,28)

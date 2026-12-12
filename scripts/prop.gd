@@ -6,6 +6,11 @@ extends RigidBody3D
 @export var dims:Vector3
 @export var marker:Label3D
 @export var shade:MeshInstance3D
+@export_range(0,2) var grips=0
+@export var difficulty=1.0
+@export var max_force=530.0
+@export var drag_threshold=30.0
+@export var sound_material=""
 var carried=false
 var served=false
 var timer=0.0
@@ -17,15 +22,13 @@ func _ready():
 	collision_mask=7
 	contact_monitor=true
 	max_contacts_reported=3
-	continuous_cd=true
+	continuous_cd=dims.y<.24
 	linear_damp=.24 if key=="Cart" else .62
 	angular_damp=1.5
 	physics_material_override=PhysicsMaterial.new()
 	physics_material_override.friction=.074 if key=="Cart" else .5
-	physics_material_override.bounce=.105
-	if key in ["Cart","Mop"]:
-		axis_lock_angular_x=true
-		axis_lock_angular_z=true
+	physics_material_override.bounce=.042
+	if mass>9:physics_material_override.friction=.72
 	body_entered.connect(hit)
 	timer=.65
 func hit(_other):
@@ -36,10 +39,13 @@ func hit(_other):
 	elif key in ["Pizza","Box","Bag"]: kind="cardboard"
 	elif key in ["Cart","Mop"]: kind="metal"
 	elif key=="Tray": kind="tray"
+	if mass>=7:kind="thump"
+	if sound_material!="":kind=sound_material
 	noise.emit(kind,position)
 func _physics_process(dt):
 	timer-=dt
 	roll-=dt
+	if not carried and not sleeping:continuous_cd=dims.y<.24 or linear_velocity.length_squared()>24
 	if key=="Cart" and linear_velocity.length()>1.1 and roll<0:
 		noise.emit("wheels",position)
 		roll=.34

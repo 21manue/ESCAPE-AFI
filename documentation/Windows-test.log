@@ -3,78 +3,38 @@ Vulkan 1.4.357 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce GTX 1660 SU
 
 ERROR: Failed to read the root certificate store.
    at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
-Meniu (1280, 720)
-Setari (1280, 720)
-Sala (1280, 720)
-PASS Start / ground
-PASS Props 45
-PASS Scaun
-PASS Scaun
-PASS Cafea
-PASS Tavă
-PASS Scaun
-PASS Scaun
-PASS Cafea
-PASS Tavă
-PASS Scaun
-PASS Scaun
-PASS Cafea
-PASS Tavă
-PASS Scaun
-PASS Scaun
-PASS Suc
-PASS Tavă
-PASS Scaun
-PASS Scaun
-PASS Suc
-PASS Tavă
-PASS Scaun
-PASS Scaun
-PASS Suc
-PASS Tavă
-PASS Masă
-PASS Pungă
-PASS Pungă
-PASS Cărucior
-PASS Cărucior
-PASS Pungă
-PASS Cărucior de curățenie
-PASS Atenție, aluneci!
-PASS Colet
-PASS Colet
-PASS Colet
-PASS Colet
-PASS Colet
-PASS Colet
-PASS Colet uriaș
-PASS Cutie de pizza
-PASS Cartofi
-PASS Tavă
-PASS Burger gigant
-PASS Pizza
-PASS Suc XXL
-PASS Jump
-PASS Crouch
-PASS Ragdoll
-Cazatura (1280, 720)
-PASS Recovery
-PASS Left hand
-PASS Throw
-PASS Picked up Burger gigant
-Burger (1280, 720)
-PASS Delivery Burger gigant player (-0.513018, 0.000883, -2.275177) prop (-1.32, 1.710588, -5.7)
-PASS Picked up Pizza
-PASS Delivery Pizza player (-4.128656, 0.000883, -4.284291) prop (0.0, 1.377758, -5.7)
-PASS Picked up Suc XXL
-PASS Delivery Suc XXL player (3.737311, 0.000883, -4.954559) prop (1.32, 1.802044, -5.7)
-Dans (1280, 720)
-PASS Victory
-Victorie (1280, 720)
-PASS Explore
-Pauza (1280, 720)
-PASS Restart
-PASS Camera wall (-0.0, 1.098714, 13.80082)
-PASS Slip
-PASS Auto recovery
-BENCH (1920.0, 1080.0) ms median 5.422 p95 7.939 FPS mean 177.119287626225 GPU NVIDIA GeForce GTX 1660 SUPER
+PASS Ground and controls, objects 75
+PASS Tab and cursor
+PASS Move and assign
+PASS Stack
+PASS X
+PASS Juice
+PASS Hand socket
+ammo 11 drops 1
+PASS Water
+PASS Refill
+PASS Brush socket
+PASS Broom swing
+PASS Punch
+PASS Double jump
+PASS Right grab chair
+PASS Raised chair (0.0, 3.800539, 7.961733)
+PASS Busy hands
+PASS Free rotation
+PASS Throw up (0.0, 8.427103, -7.366711)
+NPC (1.943455, 0.812616, 5.245944) player (0.976707, 0.000026, 5.245455) carrying Mochi nearest none flop <null>
+PASS Carry NPC
+PASS NPC launch (8.264253, 3.574108, 0.017674)
+PASS NPC recovery (7.475136, 0.755, 5.260167)
+PASS Stack
+PASS Collapse
+PASS Light grip
+PASS Weight difference
+PASS Tab drops item
+PASS Regrip
+Down launch (0.0, -11.59764, -7.669103)
+PASS Throw down
+PASS Release under gravity 1.65620291233063 -> 0.51444637775421
+PASS Shove chair by running
+BENCH (1920.0, 1080.0) ms median 11.821 p95 15.034 FPS mean 83.4622029490773 GPU NVIDIA GeForce GTX 1660 SUPER
 TEST END failures=0

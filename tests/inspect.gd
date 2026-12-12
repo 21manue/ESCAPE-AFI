@@ -1,6 +1,6 @@
 extends SceneTree
 func _initialize():
-	for p in ["Market","Pufi"]:
+	for p in ["Workshop","PufiPlus"]:
 		var o=load("res://assets/"+p+".glb").instantiate()
 		root.add_child(o)
 		o.print_tree_pretty()

@@ -21,6 +21,12 @@ var time_in_game=0.0
 var cfg=ConfigFile.new()
 var validation=false
 var tester
+var bag=preload("res://scripts/bag.gd").new()
+var items
+var actions
+var buddy
+var block_use=true
+var shoulder=0.0
 
 func _ready():
 	process_mode=Node.PROCESS_MODE_ALWAYS
@@ -33,6 +39,8 @@ func _ready():
 	ui.action=action
 	ui.settings=settings
 	add_child(ui)
+	ui.base.add_child(bag)
+	bag.prepare(ui)
 	menu_cam.attributes=CameraAttributesPractical.new()
 	menu_cam.attributes.dof_blur_far_enabled=true
 	menu_cam.attributes.dof_blur_far_distance=2.71
@@ -56,6 +64,15 @@ func build():
 		world=preload("res://scenes/FoodCourt.scn").instantiate()
 		add_child(world)
 	world.process_mode=Node.PROCESS_MODE_PAUSABLE
+	preload("res://scripts/workshop.gd").install(world)
+	buddy=preload("res://scripts/mochi.gd").new()
+	buddy.position=Vector3(1.48,.78,5.51)
+	world.add_child(buddy)
+	world.props.append(buddy)
+	items=preload("res://scripts/items.gd").new()
+	bag.bind(items)
+	actions=preload("res://scripts/actions.gd").new()
+	actions.setup(self,items)
 	player=preload("res://scripts/player.gd").new()
 	world.add_child(player)
 	doll=preload("res://scripts/puppet.gd").new()
@@ -70,10 +87,18 @@ func build():
 	mission=preload("res://scripts/mission.gd").new()
 	hands.fx.connect(audio.fx)
 	player.fx.connect(audio.fx)
-	hands.tossed.connect(func():doll.toss=.302)
+	player.fx.connect(func(id):
+		if id=="air":preload("res://scripts/effects.gd").pop(world,player.position,"air"))
+	hands.tossed.connect(func():
+		doll.toss_load=clampf(hands.weight/16.0,0,1)
+		doll.toss_pitch=orbit.pitch
+		doll.toss_two=hands.two
+		doll.toss=.28+.16*doll.toss_load)
 	for ob in world.props:ob.noise.connect(audio.at)
 	mission.delivered.connect(deliver)
 	ui.progress(world,mission)
+	shoulder=0
+	orbit.pull=0
 	orbit.yaw=0
 	orbit.pitch=-.245
 	orbit.zoom=4.2
@@ -110,6 +135,10 @@ func save():
 	cfg.save("user://prefs.cfg")
 
 func switch(next):
+	if next!="play":
+		hands.drop_all()
+		actions.cancel()
+	block_use=true
 	state=next
 	get_tree().paused=state!="play"
 	var title=state=="home" or (state=="options" and previous=="home")
@@ -123,6 +152,7 @@ func switch(next):
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	else:Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	ui.display(state)
+	bag.mode(state)
 
 func action(id):
 	if id=="apply":apply(true);return
@@ -133,7 +163,7 @@ func action(id):
 			player.face=PI
 			orbit.follow(player.position+Vector3.UP*1.08,.016,true)
 			switch("play")
-		"resume":switch("play")
+		"resume","closebag":switch("play")
 		"restart":build();switch("play")
 		"home":build();switch("home")
 		"options":previous=state;switch("options")
@@ -141,17 +171,24 @@ func action(id):
 		"exit":finish()
 
 func _input(e):
+	if e.is_action_pressed("bag") and state in ["play","bag"] and not flop and celebration<=0:
+		audio.fx("bag")
+		switch("bag" if state=="play" else "play")
+		get_viewport().set_input_as_handled()
+		return
 	if e.is_action_pressed("pause"):
 		match state:
 			"play":audio.fx("pause");switch("pause")
-			"pause","win":action("resume")
+			"pause","win","bag":action("resume")
 			"options":action("back")
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("stats"):
 		settings.fps=1-int(settings.fps)
 		ui.stats.visible=bool(settings.fps)
 	elif state=="play":
-		orbit.motion(e)
+		hands.motion(e,orbit)
+		for i in 4:
+			if e.is_action_pressed("slot"+str(i+1)):actions.select(i)
 		if e.is_action_pressed("rescue"):
 			hands.drop_all()
 			for obj in world.targets:obj.reset_item()
@@ -205,6 +242,11 @@ func burst(at,n):
 	emitter.emitting=true
 
 func fall():
+	actions.cancel()
+	doll.outfit("")
+	doll.expression(true)
+	items.hp=maxi(1,items.hp-14)
+	items.changed.emit()
 	hands.drop_all()
 	flop=preload("res://scripts/flop.gd").new()
 	world.add_child(flop)
@@ -223,13 +265,18 @@ func _physics_process(dt):
 		if celebration<=0:switch("win")
 	elif flop:
 		flop.sync(dt,doll)
-		if (cmd.flop and flop.elapsed>.24) or flop.elapsed>2.25:
+		if flop.elapsed>1.82:
 			flop.stand(player,doll)
+			doll.expression(false)
 			flop=null
 			audio.fx("ouch")
-	elif cmd.flop:fall()
 	else:
+		if block_use:
+			cmd.attack=false
+			cmd.start=false
+			if not Input.is_action_pressed("use_item") and not cmd.grip:block_use=false
 		hands.update(dt,cmd,player,orbit.yaw,orbit.pitch,world.props)
+		actions.tick(dt,cmd)
 		player.advance(dt,cmd,hands.weight,orbit.yaw)
 		if hands.weight>4 and cmd.run:player.stumble=.105
 		mission.check(world,hands)
@@ -247,11 +294,18 @@ func _process(dt):
 		menu_time+=dt
 		menu_cam.position=player.position+Vector3(-.879+.059*sin(menu_time*.7),1.095,2.035)
 		menu_cam.rotation=Vector3(-.117,0,0)
-		doll.animate(dt,player,Vector2.ZERO,true)
+		doll.animate(dt,player,null,true)
 	elif state=="play":
 		var pivot=player.position+Vector3.UP*(1.076-.285*player.crouch)
 		if flop:pivot=flop.core.position+Vector3.UP*.481
-		else:doll.animate(dt,player,hands.pose,false)
+		else:
+			doll.animate(dt,player,hands,false)
+			var offset=.76 if items.active()=="Splash" or hands.two or orbit.pitch>.29 else 0.0
+			shoulder=lerpf(shoulder,offset,1-exp(-10*dt))
+			orbit.pull=lerpf(orbit.pull,.79 if hands.two else 0.0,1-exp(-7*dt))
+			var shift=Vector3.RIGHT.rotated(Vector3.UP,orbit.yaw)*shoulder+Vector3.UP*maxf(0,orbit.pitch)*(1.77 if hands.held else .82)
+			var test=PhysicsRayQueryParameters3D.create(pivot,pivot+shift,1)
+			if shift.length()>.02 and world.get_world_3d().direct_space_state.intersect_ray(test).is_empty():pivot+=shift
 		orbit.follow(pivot,dt)
 		doll.visible=orbit.dist>.59
 	shadow.position=(player.position if not flop else flop.core.position)*Vector3(1,0,1)+Vector3.UP*.024

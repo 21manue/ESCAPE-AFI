@@ -24,9 +24,11 @@ func pickup(i):
 	var obj=game.world.targets[i]
 	aim(obj.position)
 	await wait_for(4)
-	Input.action_press("take")
+	Input.action_release("grab")
+	await wait_for(3)
+	Input.action_press("grab")
 	await wait_for(2)
-	Input.action_release("take")
+	
 	await wait_for(20)
 	check(obj.carried,obj.title)
 func run():
@@ -44,7 +46,7 @@ func run():
 	await walk(-8.52,-2.36,1.82)
 	await pickup(1)
 	await walk(-5.54,-5.36)
-	await walk(0,-5.7,3.12)
+	await walk(0,-5.7,2.38)
 	check(game.world.targets[1].served,"Pizza")
 	await walk(-3.92,-7.81)
 	await walk(3.83,-7.84)
@@ -54,34 +56,7 @@ func run():
 	await walk(0,-5.7,3.1)
 	await wait_for(172)
 	check(game.state=="win","Win")
-	game.action("restart")
-	await wait_for(25)
-	var tray=game.world.props.filter(func(x):return x.key=="Tray")[-1]
-	var fries=game.world.props.filter(func(x):return x.key=="Fries")[0]
-	tray.position=game.player.position+Vector3(-.52,.11,-1)
-	fries.position=game.player.position+Vector3(.53,.46,-1)
-	await wait_for(26)
-	for key in ["hand_l","hand_r"]:
-		Input.action_press(key)
-		await wait_for(20)
-	check(game.hands.parts().size()==2,"Two hands")
-	Input.action_release("hand_l")
-	await wait_for(3)
-	check(game.hands.parts().size()==1,"Left release")
-	Input.action_release("hand_r")
-	await wait_for(3)
-	check(game.hands.parts().size()==0,"Right release")
-	for ob in game.world.props:
-		ob.position=game.player.position+Vector3(0,ob.dims.y*.5+.09,-1.36)
-		ob.linear_velocity=Vector3.ZERO
-		game.hands.take(0,ob,true)
-		await wait_for(10)
-		if not ob.carried or not ob.position.is_finite():check(false,ob.title)
-		game.hands.release(0)
-		ob.reset_item()
-		if ob.carried:check(false,ob.title)
-	game.switch("pause")
-	await wait_for(36)
+	Input.action_release("grab")
 	for b in game.audio.get_children():b.stop()
 	OS.delay_msec(300)
 	await wait_for(16)

@@ -1,30 +1,26 @@
-# Organizarea proiectului
+# Escape AFI Plus
 
-## Scene și date
+Godot 4.7 stable, Forward+, Jolt 3D. Scena principală este Main.tscn. FoodCourt.scn păstrează sala originală. La pornire, workshop.gd înlocuiește mesele și canapelele fixe în aceeași poziție și adaugă mobilierul, decorațiunile și coliziunile. Modificările se văd la F5.
 
-- scenes/Main.tscn pornește jocul și instanțiază sala. Deschide scenes/FoodCourt.scn pentru a edita obiectele, decorul, sursele de lumină și coliziunile direct în Godot. Reîncărcarea rundei instanțiază din nou această scenă. Nodurile Order_ sunt comenzile, Prop_ sunt obiectele mobile. Păstrează ordinea burger, pizza, suc în scenă pentru asocierea cu interfața. Delivery este centrul zonei de livrare.
-- scripts/main.gd coordonează stările. controls.gd centralizează intrările, player.gd simulează deplasarea, orbit.gd testează drumul camerei cu o sferă. puppet.gd animă cele opt oase. flop.gd folosește șase corpuri și cinci articulații. hands.gd controlează prinderea. prop.gd gestionează fiecare corp, iar mission.gd confirmă livrările. interface.gd și audio.gd controlează interfața și mixajul. Nu există protocol de rețea sau salvarea progresului între sesiuni.
-- Jolt la 60 Hz. Straturile fizice au valorile 1 pentru decor, 2 pentru obiecte, 4 pentru jucător și 8 pentru căderea temporară. Cărucioarele au frecare redusă și înclinare limitată. Prinderea urmărește o țintă de viteză limitată, cu răspuns în funcție de masă.
-- Paleta folosește tonuri calde pe fundal crem. Turcoazul indică livrarea, galbenul indică obiectivele, bleumarinul separă interfața. Modelele GLB partajează un material cu culori pe vârfuri. Shaderul tiles.gdshader generează plăcile și marcajele. Iluminarea folosește o singură sursă direcțională cu umbre, lumini locale fără umbre și ocluzie ambientală pe profilurile Echilibrat și Ridicat.
+## Module
 
-## Regenerare opțională
+- player.gd, orbit.gd și controls.gd gestionează mișcarea, salturile, camera și comenzile. actions.gd controlează momentele de impact, gesturile și apa. effects.gd generează particulele.
+- hands.gd aplică forțe și cupluri. prop.gd expune masa prin RigidBody3D, dimensiunile, numărul de mâini, dificultatea, forța maximă și pragul pentru târâre. Straturile 1, 2, 4 și 8 sunt decorul fix, obiectele, Pufi și membrele articulate. Doar livrările înregistrate sunt imobilizate.
+- puppet.gd animă același schelet modular pentru Pufi, Mochi și previzualizarea din rucsac. flop.gd folosește corpuri rigide temporare și articulații. mochi.gd gestionează mersul, impactul, căderea și alegerea unui loc de ridicare.
+- items.gd păstrează o singură stare pentru inventar și bara rapidă. bag.gd și slot.gd redau previzualizarea și interacțiunile. Primul slot este rezervat.
+- tools/makeover.py folosește geometria comună din models.py. Rulează cu Blender 5.3 în modul background pentru a regenera PufiPlus.blend, PufiPlus.glb și Workshop.glb. tools/sound.py generează sunetele. Jocul folosește direct resursele exportate.
+- Presetul Windows folosește șabloanele 4.7 stable din D:/godot_export_templates/4.7.stable pe calculatorul de dezvoltare. Pe alt PC ajustează căile pentru reexportare. F5 nu depinde de aceste fișiere.
 
-Rulează aceste comenzi din rădăcina proiectului într-o copie de lucru. Înlocuiește godot, blender și python cu executabilele instalate. Generatoarele suprascriu fișierele produse anterior, inclusiv editările manuale din acestea.
+## Verificare
 
-1. `blender -b --factory-startup --python-exit-code 1 -P tools/models.py` produce assets/Market.glb, assets/Pufi.glb și tools/Pufi.blend. Blender 5.3.1 a fost folosit la producție. Modelele au coordonate UV și atributul Palette. Cele 26 de modele din Market sunt stocate la origine pentru instanțiere individuală.
-2. `python tools/sound.py` generează cele 22 de fișiere WAV cu NumPy, inclus în Python din Blender. Muzica are 16 secunde și rulează în buclă.
-3. `godot --headless --import` importă resursele.
-4. Numai pentru reconstruirea sălii din scripts/market.gd rulează `godot --headless -s res://tests/build_room.gd`. Această operație înlocuiește integral scenes/FoodCourt.scn.
-5. Rulează F5. Pentru export, presetul Windows Desktop folosește șabloanele locale de pe D:/godot_export_templates/4.7.stable. Pe alt PC instalează șabloanele Godot 4.7 și golește cele două căi Custom Template din preset. Creează un director Windows lângă EscapeAFI și exportă.
+- Windows-test.log conține rezultatele celor 30 de verificări din executabil. Exemplele de intrare sunt simulate. Mutarea în rucsac și butonul X folosesc direct metodele de interfață. CapturiPlus conține capturi din acest test.
+- Testul de 420 de cadre cu rotația camerei, 1920 × 1080, profil Echilibrat și VSync oprit, a dat o medie de 83,46 FPS pe GTX 1660 SUPER. Mediana a fost 11,82 ms și percentila 95 a fost 15,03 ms. Performanța poate varia cu numărul de corpuri active.
+- Route-test.log verifică parcurgerea continuă a misiunii prin deplasare și prindere. În mediul de test Godot a raportat că nu a putut citi certificatele de sistem. Jocul este offline.
+- Comenzi opționale de verificare din directorul proiectului, cu executabilul Godot în PATH
 
-## Verificări
+```
+godot --headless --fixed-fps 60 -s res://tests/route.gd
+godot -- --verify --bench
+```
 
-- `godot --headless --fixed-fps 60 -s res://tests/route.gd` parcurge traseul complet cu comenzile de joc. Continuă cu teste pentru cele două mâini și cele 45 de obiecte.
-- `godot --headless --fixed-fps 60 -- --verify` verifică butoanele, contactul cu podeaua, saltul, ghemuirea, căderea și ridicarea, aruncarea, fiecare comandă, victoria, explorarea, restartul, camera la perete și alunecarea. Acest test repoziționează personajul înainte de fiecare preluare pentru a izola livrările. Pentru o comandă ratată înregistrează un eșec și continuă verificările.
-- `godot -- --verify --bench` sau `EscapeAFI.exe -- --verify --bench` salvează capturi în user:// sau în directorul specificat de variabila AFI_TEST_DIR și măsoară o rotație de cameră. Rulează separat de o partidă normală. Testele folosesc setările curente și pot actualiza fișierul local de preferințe.
-
-## Rezultate pe PC-ul de test
-
-Windows, Godot 4.7 stable, Forward+, Vulkan, GTX 1660 SUPER, 1920 × 1080, profil Echilibrat, VSync dezactivat. Executabilul Windows a raportat 177,1 FPS în medie la o rotație completă de 480 de cadre, după încălzire. Timpul median a fost 5,42 ms, percentila 95 a fost 7,94 ms. Aceasta este o probă scurtă cu personajul pe loc. Nu garantează aceeași performanță în fiecare situație.
-
-Testul din executabil și traseul continuu au încheiat cu zero verificări eșuate. Au fost inspectate capturi reale. Nu a fost făcută o sesiune lungă de testare manuală, o verificare auditivă pe mai multe dispozitive sau o probă pe alte configurații. În mediul izolat Godot a afișat un avertisment despre accesul la certificatele de sistem. Jocul rulează offline și nu utilizează servicii de rețea.
+Versiunea inițială a personajului este păstrată în Pufi.blend. PufiPlus.blend este modelul curent.

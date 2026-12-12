@@ -1,14 +1,11 @@
 Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
 
 PASS Burger gigant at (-0.941338, 0.000883, 5.565615)
-PASS Burger at (-0.207903, 0.000883, -3.211889)
-PASS Pizza at (-7.037196, 0.000883, -2.107282)
-PASS Pizza at (-2.838621, 0.000883, -5.5393)
-PASS Suc XXL at (6.004363, 0.000883, -3.610535)
-PASS Win at (3.711655, 0.000883, -4.408381)
-PASS Two hands at (0.0, 0.000417, 8.5)
-PASS Left release at (0.0, 0.000417, 8.5)
-PASS Right release at (0.0, 0.000417, 8.5)
+PASS Burger at (-0.203964, 0.000883, -3.259025)
+PASS Pizza at (-6.983433, 0.000883, -2.102043)
+PASS Pizza at (-2.467054, 0.000002, -5.541281)
+PASS Suc XXL at (6.004529, 0.000883, -3.609491)
+PASS Win at (3.647641, 0.000883, -4.43005)
 Failures: 0
 ERROR: Failed to read the root certificate store.
    at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
