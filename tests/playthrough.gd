@@ -213,7 +213,10 @@ func run(game):
 		frames.sort()
 		print("BENCH ",tree.root.get_texture().get_size()," ms median ",frames[210]," p95 ",frames[399]," FPS mean ",420000000.0/(last-initial)," GPU ",RenderingServer.get_video_adapter_name())
 	print("TEST END failures=",failures)
+	g.switch("pause")
 	for audio in g.audio.get_children():audio.stop()
+	# Fixed-step headless simulation can exit before the mixer releases WAV streams.
+	if not draw:OS.delay_msec(300)
 	await wait_frames(18)
 	tree.quit(failures)
 
