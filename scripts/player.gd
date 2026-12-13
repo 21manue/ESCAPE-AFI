@@ -90,6 +90,6 @@ func advance(dt:float,cmd:Dictionary,weight:float,yaw:float):
 		if step>1.55:
 			step=0
 			fx.emit("run" if v.length()>5 else "step")
-	if position.y < -2 or abs(position.x)>15.2 or abs(position.z)>15.2:
+	if position.y < -12 or abs(position.x)>150 or position.z>120 or position.z< -250:
 		position=START
 		velocity=Vector3.ZERO

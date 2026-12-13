@@ -31,6 +31,15 @@ static func install(room):
 		if ob.mass>8 and ob.key not in ["Cart","Mop"]:ob.sound_material="thump"
 		if ob.key=="Foam":ob.physics_material_override.bounce=.23
 		if ob.key=="Box":ob.physics_material_override.friction=.74
+	# Limit very small details behind the atrium. Physics remains active throughout the mall.
+	for n in room.get_children():
+		if n is MeshInstance3D and n.mesh and n.mesh.get_aabb().size.length()<4.5:
+			n.visibility_range_end=34.0
+		if n is RigidBody3D:
+			for m in n.get_children():
+				if m is MeshInstance3D:
+					m.visibility_range_end=22 if n.dims.length()<1.25 else 39
+					m.visibility_range_end_margin=2
 	# String lights and striped storefront trim in the original palette.
 	for j in range(4):
 		var g=room.group_at(Vector3.ZERO,j*PI*.5)

@@ -27,6 +27,7 @@ var actions
 var buddy
 var block_use=true
 var shoulder=0.0
+var crowd
 
 func _ready():
 	process_mode=Node.PROCESS_MODE_ALWAYS
@@ -61,10 +62,14 @@ func build():
 		world.queue_free()
 	world=get_node_or_null("FoodCourt")
 	if not world:
-		world=preload("res://scenes/FoodCourt.scn").instantiate()
+		world=preload("res://scenes/Mall.scn").instantiate()
 		add_child(world)
 	world.process_mode=Node.PROCESS_MODE_PAUSABLE
 	preload("res://scripts/workshop.gd").install(world)
+	crowd=preload("res://scripts/crowd.gd").new()
+	crowd.name="Crowd"
+	world.add_child(crowd)
+	crowd.setup(world,self)
 	buddy=preload("res://scripts/mochi.gd").new()
 	buddy.position=Vector3(1.48,.78,5.51)
 	world.add_child(buddy)
@@ -308,4 +313,5 @@ func _process(dt):
 			if shift.length()>.02 and world.get_world_3d().direct_space_state.intersect_ray(test).is_empty():pivot+=shift
 		orbit.follow(pivot,dt)
 		doll.visible=orbit.dist>.59
-	shadow.position=(player.position if not flop else flop.core.position)*Vector3(1,0,1)+Vector3.UP*.024
+	var feet=player.position if not flop else flop.core.position
+	shadow.position=Vector3(feet.x,world.surface_y(feet)+.024,feet.z)

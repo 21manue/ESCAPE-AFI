@@ -49,13 +49,15 @@ func _physics_process(dt):
 	if key=="Cart" and linear_velocity.length()>1.1 and roll<0:
 		noise.emit("wheels",position)
 		roll=.34
-	if position.y < -1.5 or maxf(absf(position.x),absf(position.z))>15.4:reset_item()
+	if position.y < -12 or absf(position.x)>150 or position.z>120 or position.z< -250:reset_item()
 	if marker:
 		marker.global_position=global_position+Vector3.UP*(dims.y*.5+.414+.061*sin(Time.get_ticks_msec()*.003))
 		marker.visible=not carried and not served
-	shade.position=Vector3(position.x,.016,position.z)
+	if sleeping and not respawn and shade.position.x==position.x and shade.position.z==position.z:return
+	var base_y=get_parent().surface_y(position)
+	shade.position=Vector3(position.x,base_y+.016,position.z)
 	shade.rotation.y=rotation.y
-	shade.visible=not served and position.y<1.6
+	shade.visible=not served and position.y-base_y<1.6
 func reset_item():
 	if served:return
 	sleeping=false

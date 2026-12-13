@@ -32,8 +32,12 @@ func _ready():
 	toy.roughness=.66
 	for obj in library.get_children():
 		models[obj.name]=obj.mesh
-
 	library.free()
+	# Shared retail, food, furniture, outdoor and city kit (tools/retail.py).
+	var kit=preload("res://assets/Retail.glb").instantiate()
+	for obj in kit.get_children():
+		if obj is MeshInstance3D:models[obj.name]=obj.mesh
+	kit.free()
 	var grad=Gradient.new()
 	grad.colors=PackedColorArray([Color(0.13,0.06,0.14,.47),Color(0.14,0.1,0.18,0)])
 	var tex=GradientTexture2D.new()
@@ -54,13 +58,21 @@ func _ready():
 			if ob is RigidBody3D:
 				props.append(ob)
 				ob.home=ob.transform
-				if ob.quest:targets.append(ob)
+				if ob.quest:
+					targets.append(ob)
+					ob.marker.no_depth_test=false
+					ob.marker.visibility_range_end=26
 		return
 	lighting()
-	architecture()
 	shops()
 	furnish()
+	preload("res://scripts/mall.gd").new().build(self)
 
+# Ground floor is below the original food court. Probe the actual slab or ramp.
+func surface_y(p:Vector3):
+	var q=PhysicsRayQueryParameters3D.create(p+Vector3.UP*.13,p-Vector3.UP*18,1)
+	var hit=get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.position.y if hit else -6.4
 func lighting():
 	sun=DirectionalLight3D.new()
 	sun.name="Sun"
@@ -69,8 +81,24 @@ func lighting():
 	we.name="Lighting"
 	we.environment=env
 	add_child(we)
-	env.background_mode=Environment.BG_COLOR
-	env.background_color=Color("6574a9")
+	env.background_mode=Environment.BG_SKY
+	var sky_mat=ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color=Color("4f8fd8")
+	sky_mat.sky_horizon_color=Color("cfe5f3")
+	sky_mat.ground_horizon_color=Color("d8e8ef")
+	sky_mat.ground_bottom_color=Color("6f8f62")
+	sky_mat.sky_curve=.11
+	sky_mat.sun_angle_max=18
+	env.sky=Sky.new()
+	env.sky.sky_material=sky_mat
+	env.fog_enabled=true
+	env.fog_mode=Environment.FOG_MODE_DEPTH
+	env.fog_light_color=Color("cfe0ee")
+	env.fog_density=.55
+	env.fog_depth_begin=140
+	env.fog_depth_end=1100
+	env.fog_depth_curve=1.3
+	env.fog_sky_affect=0.0
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("ffeaf2")
 	env.ambient_light_energy=0.52
@@ -192,6 +220,7 @@ func shade(w,d):
 	plane.size=Vector2(w,d)
 	var v=mesh(self,plane,Vector3.ZERO)
 	v.material_override=shadow_mat
+	v.visibility_range_end=23
 	v.cast_shadow=0
 	return v
 
@@ -258,98 +287,7 @@ func group_at(p,angle):
 	node.rotation.y=angle
 	return node
 
-func architecture():
-	var floor_tile=box(self,Vector3(0,-.2,0),Vector3(30,.4,30),IVORY,0,true)
-	var tile=ShaderMaterial.new()
-	tile.shader=preload("res://assets/tiles.gdshader")
-	floor_tile.material_override=tile
-	box(self,Vector3(0,6.42,0),Vector3(30,.35,30),IVORY,0,true).cast_shadow=0
-	for i in range(-4,5):
-		box(self,Vector3(i*3,6.23,0),Vector3(.07,.08,30),"d6b894",0).cast_shadow=0
-		box(self,Vector3(0,6.23,i*3),Vector3(30,.08,.07),"d6b894",0).cast_shadow=0
-		for j in [-3,-1,1,3]:
-			box(self,Vector3(i*3,6.19,j*3),Vector3(1.95,.055,.38),"ffedc8",.02,false,true)
-	for i in range(4):
-		var g=group_at(Vector3.ZERO,i*PI*.5)
-		box(g,Vector3(0,3,-15.19),Vector3(30,6.5,.4),IVORY,0,true)
-		box(g,Vector3(0,.35,-14.9),Vector3(30,.7,.21),SEA)
-		box(g,Vector3(0,5.92,-14.79),Vector3(30,.55,.44),OAK)
-		for j in range(-4,5):
-			var x=j*3.22
-			box(g,Vector3(x,3,-14.88),Vector3(3.21,4.87,.18),INK)
-			box(g,Vector3(x,3.04,-14.754),Vector3(3.04,4.63,.085),"466499")
-			for k in range(4):
-				var high=.85+fposmod((k*3+j*5)*.732,1.35)
-				box(g,Vector3(x-1.11+k*.728,.74+.5*high,-14.68),Vector3(.689,high,.09),"303c6a",.025)
-				for m in range(2):
-					box(g,Vector3(x-1.11+k*.728,.58+high-.31*m,-14.61),Vector3(.38,.115,.045),GOLD if (k+j+m)%3==0 else "6891bf",0)
-			box(g,Vector3(x+.73,3.82,-14.667),Vector3(.29,2.44,.038),"6989ba",0).rotation.z=-.42
-			box(g,Vector3(x+.31,3.82,-14.667),Vector3(.084,2.44,.038),"6989ba",0).rotation.z=-.42
-			box(g,Vector3(x,3,-14.598),Vector3(3.2,.085,.081),INK,0)
-		box(g,Vector3(0,1.04,-14.39),Vector3(29.8,.082,.11),OAK,.039)
-		for x in range(-14,15,2):box(g,Vector3(x,.54,-14.39),Vector3(.061,1.08,.061),INK)
-	for x in [-9.55,9.55]:
-		for z in [-9,7.8]:
-			for spec in [[.36,.72,1.21,SEA],[.765,.14,1.27,GOLD],[3.3,5.05,.994,IVORY],[5.75,.59,1.35,OAK],[6.095,.22,1.65,MINT]]:
-				var cyl=CylinderMesh.new()
-				cyl.height=spec[1]
-				cyl.top_radius=spec[2]*.5
-				cyl.bottom_radius=spec[2]*.5
-				mesh(self,cyl,Vector3(x,spec[0],z)).material_override=material(spec[3])
-			solid(self,Vector3(x,3,z),Vector3(1.03,6,1.03))
-	for x in [-7.8,0,7.8]:
-		for z in [-7,1,9]:
-			if x==0 and z!=9:continue
-			fixed("Lamp",Vector3(x,4.19,z))
-			box(self,Vector3(x,4.16,z),Vector3(.54,.045,.54),IVORY,.02,false,true)
-	var exit=group_at(Vector3(0,0,14.24),PI)
-	box(exit,Vector3(0,2,0),Vector3(6,4,.4),SEA,.1,true)
-	for x in [-1.22,1.22]:
-		box(exit,Vector3(x,1.72,.23),Vector3(2.36,3.44,.16),"6aaac4")
-		box(exit,Vector3(x,1.31,.351),Vector3(2.31,.196,.1),IVORY)
-		box(exit,Vector3(x,2.77,.356),Vector3(2.31,.094,.1),IVORY)
-	box(exit,Vector3(0,4,.25),Vector3(6.6,.94,.52),INK)
-	label(exit,Vector3(0,4,.542),"IEȘIRE   /   BRAȘOV   ↑",.4)
-	label(exit,Vector3(0,2,.52),"ÎNCHIS  •  22:00",.325,"ffdc66",12)
-	for x in [-10,10]:
-		var board=group_at(Vector3(x,0,14.13),PI)
-		box(board,Vector3(0,2.87,0),Vector3(3.85,4.43,.22),RED if x<0 else SEA,.1,true)
-		label(board,Vector3(0,4.5,.15),"OFERTA NOPȚII" if x<0 else "CAFÉ  NONSTOP",.292)
-		fixed("Burger" if x<0 else "Latte",Vector3(0,2,.142),0,2,Vector3.ZERO,board)
-		label(board,Vector3(0,1.32,.161),"1 + 1 = SOMN" if x<0 else "ÎNCHIS DE LA 8",.302,"ffe277")
-
-func shop(p,angle,title,c,accent,dish,menu):
-	var g=group_at(p,angle)
-	box(g,Vector3(0,2.86,-1.69),Vector3(9.3,5.72,.26),c,.1,true)
-	box(g,Vector3(0,2,-1.5),Vector3(8.8,3.8,.15),accent)
-	for side in [-1,1]:
-		box(g,Vector3(4.44*side,2.3,-.08),Vector3(.57,4.6,3.39),c,.12,true)
-		box(g,Vector3(4.44*side,2.3,1.65),Vector3(.185,4.6,.12),accent,.05,false,true)
-		fixed("Counter",Vector3(side*2,0,1),0,1,Vector3(4,1.28,1.25),g)
-		fixed("Till",Vector3(side*2.7,1.281,1),0,1,Vector3.ZERO,g)
-		fixed("Shelf",Vector3(side*2.4,0,-1.17),0,.87,Vector3.ZERO,g)
-		for j in range(3): fixed(dish,Vector3(side*(.75+j*.58),1.284,1.1),0,.42,Vector3.ZERO,g)
-	box(g,Vector3(0,4.865,.14),Vector3(9.69,1.55,3.82),c,.176,true)
-	box(g,Vector3(0,5.674,.14),Vector3(9.75,.124,3.89),accent,.055)
-	for j in range(17):
-		var v=box(g,Vector3((j-8)*.546,4.04,2),Vector3(.547,.28,.675),accent if j%2==0 else IVORY,.084)
-		v.rotation.x=.25
-	label(g,Vector3(.53,4.91,2.09),title,.64,"fff6ce",9)
-	fixed(dish,Vector3(-3.59,4.321,2.245),0,1.33 if dish!="Latte" else 1.18,Vector3.ZERO,g)
-	for j in range(3):
-		var x=(j-1)*2.65
-		box(g,Vector3(x,2.917,-.95),Vector3(2.53,1.353,.181),INK,.075)
-		label(g,Vector3(x,3.26,-.826),menu[j],.188,"ffe890")
-		label(g,Vector3(x+.51,2.72,-.818),str(12+j*4)+" lei",.212)
-		fixed([dish,"Fries","Cola"][j],Vector3(x-.49,2.377,-.753),0,.647,Vector3.ZERO,g)
-	lamp(g.to_global(Vector3(0,3.65,2.31)),"ffdfaf",4.9,6.5)
-	for side in [-1,1]: fixed("Plant",Vector3(side*4.44,0,2.26),0,1,Vector3(.74,1.61,.74),g)
-
 func shops():
-	shop(Vector3(-5.27,0,-13.1),0,"BURGER BOMBA","c73237",GOLD,"Burger",["Bomba mică","Cartofi XXL","Suc la găleată"])
-	shop(Vector3(5.27,0,-13.1),0,"PIZZA PANIC","14786a",RED,"Pizza",["Margherita","Extra cartofi","Limonadă"])
-	shop(Vector3(-13.1,0,0),PI/2,"CAFEA CU NERVI","67385f",PINK,"Latte",["Espresso","Mic dejun","Fără cofeină"])
-	shop(Vector3(13.1,0,0),-PI/2,"CARTOF SUPREM","b34523",GOLD,"Fries",["Cu usturoi","Cu brânză","Socată"])
 	delivery=group_at(pad,0)
 	delivery.name="Delivery"
 	box(delivery,Vector3(0,.56,0),Vector3(4.1,1.12,1.43),SEA,.16,true)

@@ -73,8 +73,9 @@ func update(dt,cmd,p,yaw,pitch,props):
 	var base=.51+pad
 	var y=origin.y+(.19 if two else .015)+sin(pitch)*((high+.42*reach) if pitch>0 else 1.49)
 	var ceiling=p.position.y+minf(4.95,1.19+high+.38*reach)
-	y=clampf(y,half+.028,maxf(half+.028,ceiling))
-	if weight>=o.drag_threshold*strength:y=half+.012
+	var ground=p.get_parent().surface_y(p.position)
+	y=clampf(y,ground+half+.028,maxf(ground+half+.028,ceiling))
+	if weight>=o.drag_threshold*strength:y=ground+half+.012
 	lift=clampf((y-origin.y)*.65,0,1)
 	var distance=base+reach*maxf(.42,cos(pitch))-.31*lift
 	target=Vector3(origin.x,y,origin.z)+forward*distance-right*(0 if two else .42)

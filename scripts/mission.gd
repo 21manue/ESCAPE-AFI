@@ -9,7 +9,7 @@ func check(market,hands):
 		var ob=market.targets[i]
 		if ob.served:continue
 		var d=ob.position-market.pad
-		if abs(d.x)>2.32+ob.dims.x*.5 or abs(d.z)>1.62+ob.dims.z*.5 or d.y>2.65:continue
+		if abs(d.x)>2.32+ob.dims.x*.5 or abs(d.z)>1.62+ob.dims.z*.5 or d.y>2.65 or d.y<-.3:continue
 		hands.forget(ob)
 		ob.served=true
 		ob.freeze=true
