@@ -11,7 +11,7 @@ func setup(owner_ui,id):
 	index=id
 	hot=id<0
 	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
-	size=Vector2.ONE*(102 if hot else 86)
+	size=Vector2.ONE*(102 if hot else 69)
 	icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.size=Vector2.ONE*(72 if hot else 60)
@@ -30,11 +30,12 @@ func paint(over=false):
 	var s=host.ui.style("546898" if over else ("386579" if picked else ("273c61" if item else "202f50")),19,4)
 	s.set_border_width_all(5 if picked else 2)
 	s.border_color=Color("ffcf39" if picked else ("5cedd9" if over else "47587a"))
+	if item and item.id in host.data.WEAR:s.border_color=Color(host.data.COLORS[host.data.WEAR[item.id][4]])
 	add_theme_stylebox_override("panel",s)
 func refresh(obj,sel):
 	item=obj
 	picked=sel
-	icon.texture=load("res://assets/"+item.id+".svg") if item else null
+	icon.texture=host.data.icon(item.id) if item else null
 	amount.text=""
 	tooltip_text=""
 	if item:
@@ -44,6 +45,10 @@ func refresh(obj,sel):
 		if item.id=="Splash":amount.text=str(host.data.tank)+"/"+str(host.data.capacity)
 	paint()
 func _gui_input(e):
+	if e is InputEventMouseButton and e.pressed and e.button_index==2 and item:
+		host.data.equip(item)
+		host.inspect(item)
+		return
 	if e is InputEventMouseButton and e.pressed and e.button_index==1 and item:
 		if hot:host.data.select(-index-1)
 		else:host.choice=index;host.refresh()
@@ -62,4 +67,3 @@ func _drop_data(_p,d):
 	host.choice=index
 	host.refresh()
 	host.inspect(item)
-

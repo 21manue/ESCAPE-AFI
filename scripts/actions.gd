@@ -19,9 +19,10 @@ func cancel():
 	g.doll.progress=0
 func begin(id,d,instant):
 	current=id
-	duration=d
+	var rate=1.0+data.stat("haste")
+	duration=d/rate
 	elapsed=0
-	trigger=instant
+	trigger=instant/rate
 	hit=false
 	g.player.focus=d+.18
 	g.doll.move_name=id
@@ -49,14 +50,16 @@ func tick(dt,cmd):
 		if cmd.refill and key=="Splash" and data.tank<data.capacity:
 			begin("bubble",.91,.79)
 		elif cmd.attack or (key=="Splash" and Input.is_action_pressed("use_item") and not g.block_use):
-			match key:
+			match "Juice" if key in data.FOOD else key:
 				"Fist":
 					side=0 if g.hands.held else 1-side
 					d.move_side=side
 					begin("punch",.374,.141)
+				"Baton":begin("sweep",.42,.17)
+				"Bonker":begin("sweep",.86,.37)
 				"Brush":begin("sweep",.641,.269)
 				"Juice":
-					if data.hp<100:begin("snack",.764,.432)
+					if data.hp<data.max_hp() or (data.FOOD[key][2]>0 and (data.nutrition<80 or data.energy<data.cap())):begin("snack",.764,.432)
 					else:g.ui.toast("Ai deja viața plină!")
 				"Splash":
 					if data.tank>0:begin("squirt",.21,.046)
@@ -79,19 +82,25 @@ func melee(broom):
 	var aim=forward*cos(g.orbit.pitch)+Vector3.UP*sin(g.orbit.pitch)
 	var space=g.world.get_world_3d().direct_space_state
 	for o in g.world.props:
-		if o.carried or o.served:continue
+		if o.carried or o.served or o.shelved or origin.distance_squared_to(o.position)>12:continue
 		var pt=o.to_global(o.to_local(origin+aim*.7).clamp(-o.dims*.5,o.dims*.5))
 		var delta=pt-origin
 		if delta.length()>(2.06 if broom else 1.29) or delta.normalized().dot(aim)<(.29 if broom else .58):continue
 		if space.intersect_ray(PhysicsRayQueryParameters3D.create(origin,pt,1)):continue
-		impact(o,pt,(aim+Vector3.UP*.29).normalized(),12 if broom else 6.7)
+		impact(o,pt,(aim+Vector3.UP*.29).normalized(),{"Baton":9.7,"Bonker":18.0}.get(data.active(),12.0) if broom else 6.7)
 		if not broom:break
 func impact(body,pt,dir,power):
 	var wet=power<3
 	Fx.pop(g.world,pt,"water" if wet else "hit")
 	g.audio.at("splash" if wet else "bonk",pt)
 	if body is RigidBody3D:
-		if body.has_method("react"):body.react(power*3,dir)
+		g.shift.offence(3.2)
+		if body.has_method("react"):body.react(power*3*(1+data.stat("power")),dir)
+		elif body.get("displayed"):
+			body.set_physics_process(true)
+			body.displayed=false
+			body.freeze=false
+		if body.has_method("wake"):body.wake()
 		body.apply_impulse(dir*minf(body.mass*11,power),(pt-body.position)*.65)
 
 func shoot():
@@ -132,4 +141,3 @@ func water(dt):
 			v.queue_free()
 			drops.remove_at(i)
 		else:v.position=to
-

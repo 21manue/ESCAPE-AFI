@@ -1,5 +1,7 @@
 extends "res://scripts/prop.gd"
 var puppet
+# Chibi avatar for the puppet ("" = Pufi). Set before the node enters the tree.
+var avatar=""
 var clock=0.0
 var rag
 var rest=0.0
@@ -33,6 +35,7 @@ func _ready():
 	add_child(upright)
 	lock_rotation=true
 	puppet=preload("res://scripts/puppet.gd").new()
+	puppet.avatar=avatar
 	puppet.friend=true
 	add_child(puppet)
 	puppet.position.y=-.751

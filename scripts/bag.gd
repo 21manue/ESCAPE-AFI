@@ -11,10 +11,13 @@ var close_button
 var hot
 var details
 var item_name
+var wear_icons=[]
+var wear_names=[]
 var choice=0
 var turning=false
 var angle=-.27
 var reticle
+var dot
 func prepare(canvas):
 	ui=canvas
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -41,8 +44,8 @@ func prepare(canvas):
 	var cam=Camera3D.new()
 	vp.add_child(cam)
 	cam.fov=43
-	cam.position=Vector3(0,1.08,2.52)
-	cam.look_at(Vector3(0,.84,0))
+	cam.position=Vector3(0,1.18,3.03)
+	cam.look_at(Vector3(0,1.034,0))
 	for i in 2:
 		var light=DirectionalLight3D.new()
 		vp.add_child(light)
@@ -60,16 +63,16 @@ func prepare(canvas):
 		tex.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		tex.size=Vector2(73,73)
 		tex.position=Vector2(13,13)
-		tex.tooltip_text="Slot cosmetic pentru o actualizare viitoare"
+		wear_icons.append(tex)
 		cell.add_child(tex)
-		ui.text(card,["Căciulă","Hanorac","Rucsac","Pantaloni"][i],x,y+100,229,40,22,ui.W)
+		wear_names.append(ui.text(card,["Căciulă","Hanorac","Rucsac","Pantaloni"][i],x,y+100,229,40,20,ui.W))
 	ui.text(card,"OBIECTE",51,448,270,54,24,ui.GOLD,0)
-	ui.text(card,"Trage obiectele în bara de jos sau mută-le între sloturi.",295,448,694,54,22,"cbdbec",2,false)
-	for i in 24:
+	ui.text(card,"Clic dreapta   Echipează     •     Trage în bara de jos",295,448,694,54,22,"cbdbec",2,false)
+	for i in 32:
 		var slot=preload("res://scripts/slot.gd").new()
 		card.add_child(slot)
 		slot.setup(self,i)
-		slot.position=Vector2(60+(i%8)*117,511+floori(i/8.0)*96)
+		slot.position=Vector2(60+(i%8)*117,505+floori(i/8.0)*74)
 		slots.append(slot)
 	item_name=ui.text(card,"",58,804,240,54,24,ui.AQUA,0)
 	details=ui.text(card,"",307,799,688,66,21,ui.W,0,false)
@@ -92,6 +95,9 @@ func prepare(canvas):
 		ui.panel(reticle,958,538+s*15,4,10,ui.W,2,2)
 		ui.panel(reticle,955+s*15,538,10,4,ui.W,2,2)
 	ui.panel(reticle,957,537,6,6,ui.GOLD,3,1)
+	# A small aiming dot is always there while playing.
+	dot=ui.panel(ui.play,957,537,6,6,ui.W,3,1)
+	dot.modulate.a=.85
 	hide()
 func bind(model):
 	data=model
@@ -102,10 +108,17 @@ func inspect(item):
 	item_name.text=data.INFO[item.id][0]
 	details.text=data.INFO[item.id][1]
 func refresh():
-	for i in 24:slots[i].refresh(data.pack[i],choice==i)
+	for i in 32:slots[i].refresh(data.pack[i],choice==i)
 	for i in 4:quick[i].refresh(data.bar[i],data.selected==i)
-	life.size.x=235.0*data.hp/100.0
-	hp.get_node("Number").text=str(data.hp)+" / 100"
+	for i in 4:
+		var id=data.wardrobe[i]
+		var w=data.WEAR[id] if id!="" else []
+		wear_names[i].text=w[5] if w else ["Căciulă","Hanorac","Rucsac","Pantaloni"][i]
+		wear_names[i].add_theme_color_override("font_color",Color(data.COLORS[w[4]] if w else ui.W))
+		wear_icons[i].tooltip_text=data.INFO[id][1] if w else "Găsește echipament pe rafturi"
+		wear_icons[i].texture=data.icon(id) if w else load("res://assets/"+["Hat","Top","Pack","Pants"][i]+".svg")
+	life.size.x=235.0*data.hp/data.max_hp()
+	hp.get_node("Number").text=str(data.hp)+" / "+str(data.max_hp())
 	preview.outfit(data.active())
 	reticle.visible=data.active()=="Splash"
 func mode(state):
@@ -118,4 +131,3 @@ func mode(state):
 func _process(dt):
 	if visible:
 		preview.pose(dt,angle,0,0,0,0,0,0)
-

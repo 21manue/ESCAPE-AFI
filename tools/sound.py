@@ -52,3 +52,14 @@ for j in range(42):
 for j in [1.32,1.42,5.4,8.33,8.49,10.3]:note(u,j,pluck(rng.uniform(1100,1750)),.047)
 write('mall',u*np.minimum(1,t*3)*np.minimum(1,(12-t)*3))
 for args in [('whiff',233,62,.21,.6,1),('sweep',643,87,.294,.85,1),('bonk',222,72,.19,.32,1),('squirt',466,1310,.194,.31,1),('splash',1509,163,.243,.84,1),('bubble',622,1178,.084,.085,6),('dry',188,124,.082,.39,1),('snack',476,236,.124,.39,3),('bag',331,712,.135,.21,1),('swap',388,592,.118,.24,1),('thump',98,42,.299,.54,1),('air',710,1667,.207,.04,1)]:effect(*args)
+# Window shatter: a bright crack, a noise burst and a rain of glass tinkles.
+t=clock(1.1)
+u=hiss(t,2)*np.exp(-t*9)*.62
+for j in range(34):
+ at=rng.uniform(0,.75)**1.6
+ v=clock(.16)
+ f=rng.uniform(2300,5600)
+ note(u,at,np.sin(2*np.pi*f*v)*np.exp(-v*38)*np.minimum(1,v*4000),rng.uniform(.06,.2)*(1-at))
+c=clock(.05)
+note(u,0,np.sin(2*np.pi*(1900*c-9000*c*c))*np.exp(-c*70),.55)
+write('shatter',u*np.minimum(1,(1.1-t)*20))

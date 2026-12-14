@@ -65,7 +65,7 @@ func stand(p,doll):
 		var candidate=place+Vector3.RIGHT.rotated(Vector3.UP,2.4*i)*sqrt(i)*.42
 		candidate.y=p.get_parent().surface_y(candidate)+.049
 		query.transform=Transform3D(Basis.IDENTITY,candidate+Vector3.UP*.788)
-		if candidate.y> -7 and get_world_3d().direct_space_state.intersect_shape(query,1).is_empty():
+		if candidate.y> -11 and get_world_3d().direct_space_state.intersect_shape(query,1).is_empty():
 			p.position=candidate
 			found=true
 			break

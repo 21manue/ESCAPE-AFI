@@ -51,8 +51,8 @@ func run():
 		game.add_child(cam)
 		cam.current=true
 		await snapshot(cam,"Atriu",12.35,3.91,-8.49,Vector3(27,-1,1),78)
-		await snapshot(cam,"Terasa",-2,2.0,-28.6,Vector3(-2,1.2,-60),80)
-		await snapshot(cam,"TerasaSus",-24,10,-50,Vector3(-2,0,-33),70)
+		await snapshot(cam,"Terasa",-32.4,2.0,-1.2,Vector3(-60,1.2,6),80)
+		await snapshot(cam,"TerasaSus",-62,12,-30,Vector3(-38,0,4),70)
 		await snapshot(cam,"Intrare",128,-4.0,10,Vector3(96,-3.5,0),75)
 		await snapshot(cam,"Exterior",160,30,70,Vector3(40,-6,0),70)
 		await snapshot(cam,"Hyper",-2,-3.6,-18.4,Vector3(-2,-5.8,-36),82)
@@ -105,6 +105,10 @@ func run():
 			var id="PlanEtaj" if level==0 else "PlanParter"
 			root.get_texture().get_image().save_png(OS.get_environment("AFI_TEST_DIR")+"/"+id+".png")
 	else:
+		# Isolate fixed geometry from moving customers and daily events.
+		game.crowd.set_physics_process(false)
+		for n in game.crowd.npcs:n.actor.vanish(true)
+		game.shift.remaining=800.0
 		var shops=0
 		for store in plan.get_children():
 			if not store.has_meta("store"):continue
@@ -129,12 +133,12 @@ func run():
 		check(shops>=50 and errors==0,"unobstructed entrances "+str(shops))
 		await walk(Vector3(40.9,0,5.8),Vector3(25.5,-6.4,5.8))
 		await walk(Vector3(25.5,-6.4,5.8),Vector3(40.9,0,5.8))
-		await walk(Vector3(-20,-6.4,-7.5),Vector3(-20,0,7.5))
-		await walk(Vector3(-20,0,7.5),Vector3(-20,-6.4,-7.5))
 		await walk(Vector3(11.6,0,-1.31),Vector3(26.65,-6.4,-1.31))
 		await walk(Vector3(26.6,-6.4,1.31),Vector3(11.6,0,1.31))
-		await walk(Vector3(86,-6.4,0),Vector3(104,-6.4,0))
-		await walk(Vector3(104,-6.4,0),Vector3(86,-6.4,0))
+		await walk(Vector3(86,-6.4,0),Vector3(115,-6.4,0),540)
+		await walk(Vector3(115,-6.4,0),Vector3(86,-6.4,0),540)
+		await walk(Vector3(115,-6.4,-23),Vector3(149,-6.4,-23),620)
+		await walk(Vector3(149,-6.4,-23),Vector3(115,-6.4,-23),620)
 		await walk(Vector3(-2,0,-12),Vector3(-2,0,-34),700)
 		await walk(Vector3(-2,0,-34),Vector3(-2,0,-12),700)
 		for h in [-6.4,0]:
@@ -151,4 +155,3 @@ func run():
 	for audio in game.audio.get_children():audio.stop()
 	OS.delay_msec(300)
 	quit(errors)
-

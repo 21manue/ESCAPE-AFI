@@ -1,19 +1,20 @@
 shader_type spatial;
-varying vec3 world;
-void vertex(){world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
+uniform sampler2D aggregate:source_color,repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D relief:repeat_enable,filter_linear_mipmap_anisotropic;
+varying vec3 pos;
+void vertex(){pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment(){
- vec2 p=world.xz;
- vec2 t=vec2(p.x+p.y,p.x-p.y)/1.65;
- vec2 d=abs(fract(t)-.5);
- float tile=mod(floor(t.x)+floor(t.y),2.);
- vec3 c=mix(vec3(.82,.719,.606),vec3(.943,.849,.714),tile);
- float e=max(d.x,d.y);
- float w=min(.045,fwidth(e));
- c=mix(c,vec3(.46,.395,.362),smoothstep(.49-w,.499+w,e));
- if(abs(p.x)>10.0 || abs(p.y)>10.0) c*=vec3(.59,.87,.94);
- if(abs(max(abs(p.x),abs(p.y))-9.85)<.065) c=vec3(.035,.48,.5);
- if(abs(max(abs(p.x),abs(p.y))-9.66)<.032) c=vec3(1.,.52,.083);
- if(length(p)<3.05) c*=vec3(.93,.715,.52);
- if(abs(length(p)-2.94)<.04) c=vec3(1.,.905,.774);
- ALBEDO=c;ROUGHNESS=.42;SPECULAR=.26;
+ vec2 t=pos.xz/1.58;
+ vec3 a=texture(aggregate,t).rgb;
+ vec3 n=texture(relief,t).rgb;
+ float alt=mod(floor(t.x)+floor(t.y),2.);
+ vec3 c=mix(vec3(.97,.86,.6),vec3(1.,.92,.7),alt);
+ float band=abs(pos.x);
+ if(band>10.9&&band<13.9) c=mix(vec3(.93,.76,.47),vec3(.98,.86,.6),alt);
+ if(abs(band-10.95)<.042||abs(band-13.84)<.042)c=vec3(1.,.51,.135);
+ ALBEDO=a*c*.72;
+ NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(n.x-.5,0.,n.y-.5)*.24);
+ ROUGHNESS=clamp(n.b,.22,.28);
+ METALLIC=.125;
+ SPECULAR=.79;
 }

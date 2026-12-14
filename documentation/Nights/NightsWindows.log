@@ -1,0 +1,40 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+Vulkan 1.4.357 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce GTX 1660 SUPER
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+Crowd: 110 NPCs, staff 55, seated 9
+Walkable nodes 27997
+PASS Grounded
+PASS Props 1453 stock 967
+{ "MilkCarton": 108, "Pudding": 100, "Kit": 100, "CerealBox": 105, "Fizz": 124, "Crunch": 120, "Headphones": 24, "Controller": 6, "Phone": 18, "Pillow": 9, "Vase": 9, "Boost": 10, "Tablet": 15, "Cake": 12, "Bunny": 24, "CloudTop": 24, "Pants": 14, "Coat": 26, "Watch": 6, "Frog": 13, "Dash": 7, "Croissant": 6, "Baton": 9, "CoffeeCup": 6, "Burger": 9, "Fries": 6, "Cola": 9, "Taco": 6, "Burrito": 12, "NoodleBox": 6, "Teddy": 6, "ToyCar": 6, "SaladBowl": 6, "Bonker": 3, "ToyBall": 3 }
+PASS Route [(0.0, 0.0, 8.0), (-10.0, -6.4, 2.0)] end (-9.91, -6.4, 2.117)
+PASS Route [(-10.0, -6.4, 2.0), (10.0, -6.4, -121.0)] end (10.09, -6.4, -120.883)
+PASS Route [(-23.0, -6.4, -114.0), (-23.0, -9.6, -140.0)] end (-22.91, -10.0, -139.883)
+PASS Route [(0.0, 0.0, 8.0), (10.0, 0.0, -74.0)] end (10.09, 0.0, -73.883)
+Scene draw calls 1113.0 triangles 563998.0
+PASS Map
+Employee (-22.59907, -6.4, 29.3271) yaw 2.06473779678345
+Carusel (-21.675, -5.700573, 2.898001) forward (0.0, 0.0, 1.0)
+PASS Clothes stack
+PASS Sprint
+PASS Jump
+PASS Regen
+PASS Grab civilian
+PASS Upward toss
+post throw (-13.42308, -5.645, 20.0)(0.0, 0.0, 0.0)0.95false
+PASS Recover
+PASS Aim at Carusel shelf
+PASS Shelf collection
+PASS Food
+PASS Peace by day
+PASS Witnessed incident by day
+PASS Closing
+Alert 0.6525
+PASS Guard chase and damage
+PASS Guard KO
+PASS Dawn restock
+PASS Defeat
+Crowd: 110 NPCs, staff 55, seated 9
+PASS Restart and record
+FINISHED failures=0

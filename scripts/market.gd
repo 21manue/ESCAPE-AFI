@@ -9,7 +9,8 @@ const RED="f34e48"
 const OAK="e69850"
 const PINK="ff8780"
 var models={}
-var toy=StandardMaterial3D.new()
+var toy=ShaderMaterial.new()
+var collection=preload("res://scripts/collection.gd").new()
 var materials={}
 var shapes={}
 var props=[]
@@ -19,7 +20,7 @@ var sun:DirectionalLight3D
 var env:Environment
 var font=SystemFont.new()
 var puddle=Vector3(4,0,3.8)
-var pad=Vector3(0,0,-5.7)
+var pad=Vector3(-6.7,0,-10.52)
 var delivery
 var shadow_mat=StandardMaterial3D.new()
 
@@ -27,9 +28,8 @@ func _ready():
 	font.font_names=["Arial Black","Segoe UI Black","Arial"]
 	font.font_weight=900
 	var library=preload("res://assets/Market.glb").instantiate()
-	toy.vertex_color_use_as_albedo=true
-	toy.vertex_color_is_srgb=false
-	toy.roughness=.66
+	toy.shader=preload("res://assets/sorbet.gdshader")
+	toy.set_shader_parameter("grain",preload("res://assets/glaze/vinyl_nr.png"))
 	for obj in library.get_children():
 		models[obj.name]=obj.mesh
 	library.free()
@@ -38,6 +38,12 @@ func _ready():
 	for obj in kit.get_children():
 		if obj is MeshInstance3D:models[obj.name]=obj.mesh
 	kit.free()
+	for scene in [preload("res://assets/Velvet.glb"),preload("res://assets/Night.glb"),preload("res://assets/Workshop.glb")]:
+		var lib=scene.instantiate()
+		for o in lib.get_children():
+			if o is MeshInstance3D:models[o.name]=o.mesh
+		lib.free()
+	collection.setup(models)
 	var grad=Gradient.new()
 	grad.colors=PackedColorArray([Color(0.13,0.06,0.14,.47),Color(0.14,0.1,0.18,0)])
 	var tex=GradientTexture2D.new()
@@ -101,13 +107,25 @@ func lighting():
 	env.fog_sky_affect=0.0
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("ffeaf2")
-	env.ambient_light_energy=0.52
-	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure=1.02
-	env.tonemap_white=4
+	env.ambient_light_energy=0.42
+	env.tonemap_mode=Environment.TONE_MAPPER_ACES
+	env.adjustment_enabled=true
+	env.adjustment_saturation=1.32
+	env.adjustment_contrast=1.105
+	env.glow_hdr_threshold=1.08
+	env.ssr_max_steps=20
+	env.ssr_depth_tolerance=.22
+	env.sdfgi_cascades=4
+	env.sdfgi_read_sky_light=false
+	env.sdfgi_min_cell_size=.41
+	env.sdfgi_energy=.65
+	env.volumetric_fog_density=.0
+	env.volumetric_fog_length=52.0
+	env.tonemap_exposure=.93
+	env.tonemap_white=6.5
 	env.ssao_enabled=true
-	env.ssao_radius=0.63
-	env.ssao_intensity=2.3
+	env.ssao_radius=1.06
+	env.ssao_intensity=2.2
 	env.ssao_power=1.6
 	sun.rotation_degrees=Vector3(-62,-32,0)
 	sun.light_color=Color("fff0d6")
@@ -116,28 +134,63 @@ func lighting():
 	sun.light_angular_distance=1.1
 	sun.directional_shadow_max_distance=36
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.shadow_opacity=.78
+	sun.shadow_opacity=.97
+	sun.shadow_blur=1.38
+	sun.shadow_normal_bias=.68
 	add_child(sun)
 	for x in [-8,0,8]:
 		for z in [-9,0,9]: lamp(Vector3(x,4.6,z),"ffe8c8",3.6,8.5)
 
-func lamp(p,c,en,r):
+func lamp(p,c,en,r,cast=false):
 	var l=OmniLight3D.new()
+	# Lights marked "cast" get real shadows on Medium and High quality (see main.apply).
+	l.set_meta("cast",cast)
+	l.shadow_normal_bias=1.2
+	l.shadow_bias=.06
 	l.position=p
-	l.light_energy=en
+	l.light_energy=en*.885
 	l.light_color=Color(c)
 	l.omni_range=r
 	l.omni_attenuation=1.35
-	l.light_specular=.22
+	l.light_specular=.358
+	l.distance_fade_enabled=true
+	l.distance_fade_begin=18
+	l.distance_fade_length=7
 	lights.append(l)
 	add_child(l)
+
+# A cone light: shop spots that throw a real pool of light on the floor or a wall.
+func spot(p,dir,c,en,r,ang,cast=false):
+	var l=SpotLight3D.new()
+	l.set_meta("cast",cast)
+	l.shadow_normal_bias=1.0
+	l.shadow_bias=.04
+	l.position=p
+	l.light_energy=en
+	l.light_color=Color(c)
+	l.spot_range=r
+	l.spot_angle=ang
+	l.spot_attenuation=.85
+	l.spot_angle_attenuation=.62
+	l.light_specular=.3
+	l.distance_fade_enabled=true
+	l.distance_fade_begin=14
+	l.distance_fade_length=8
+	add_child(l)
+	var aim=dir.normalized()
+	var up=Vector3.FORWARD if absf(aim.y)>.95 else Vector3.UP
+	l.look_at(p+aim,up)
+	lights.append(l)
 
 func material(c,lit=false):
 	var key=c+str(lit)
 	if not materials.has(key):
 		var m=StandardMaterial3D.new()
 		m.albedo_color=Color(c)
-		m.roughness=.69
+		m.roughness=.43
+		m.albedo_texture=preload("res://assets/glaze/vinyl.png")
+		m.uv1_triplanar=true
+		m.uv1_world_triplanar=true
 		if lit:
 			m.emission_enabled=true
 			m.emission=Color(c)
@@ -152,6 +205,7 @@ func mesh(parent,m,pos,rot=0.0,sz=1.0):
 	v.position=pos
 	v.rotation.y=rot
 	v.scale=Vector3.ONE*sz
+	collection.skin(v,m)
 	return v
 
 func solid(parent,p,dims):
@@ -176,15 +230,19 @@ func rounded(d,r):
 	if r<=0:
 		shapes[key]=raw
 		return raw
-	raw.subdivide_depth=3
-	raw.subdivide_width=3
-	raw.subdivide_height=3
+	raw.subdivide_depth=5
+	raw.subdivide_width=5
+	raw.subdivide_height=5
 	var arr=raw.get_mesh_arrays()
 	var pts=arr[Mesh.ARRAY_VERTEX]
 	var norms=arr[Mesh.ARRAY_NORMAL]
 	var inner=d/2.0-Vector3.ONE*minf(r,minf(d.x,minf(d.z,d.y))*.48)
 	for i in pts.size():
 		var a=pts[i]
+		for k in 3:
+			var band=roundi(absf(a[k])*6./d[k])
+			if band==2:a[k]=signf(a[k])*inner[k]
+			elif band==1:a[k]=signf(a[k])*inner[k]*.5
 		var q=a.clamp(-inner,inner)
 		var diff=a-q
 		if diff.length_squared()>.0000001:
@@ -242,17 +300,50 @@ func label(parent,p,txt,h,c="ffffff",outline=0):
 func fixed(id,p,rot=0.0,sz=1.0,dim=Vector3.ZERO,parent=self):
 	var v=mesh(parent,models[id],p,rot,sz)
 	v.material_override=toy
+	var b=null
+	var shadow=null
 	if dim!=Vector3.ZERO:
-		var b=solid(parent,p+Vector3.UP*dim.y*.5,dim)
+		b=solid(parent,p+Vector3.UP*dim.y*.5,dim)
 		b.rotation.y=rot
-		var shadow=shade(dim.x*1.72,dim.z*1.72)
+		shadow=shade(dim.x*1.72,dim.z*1.72)
 		shadow.global_position=parent.to_global(p)+Vector3.UP*.012
 		shadow.rotation.y=b.global_rotation.y
+	enlist(id,v,[b,shadow])
 	return v
+
+# Free-standing decor (plants, vending machines, benches) is checked once the layout is
+# complete: a plant that would sit inside another piece of furniture is removed.
+const DECOR=["Plant","PlantTall","Vend","Bin","Bench","Sofa"]
+var decor=[]
+func enlist(id,v,extra=[]):
+	if id not in DECOR or not v.is_inside_tree():return
+	var box=v.global_transform*v.get_aabb()
+	decor.append({"id":id,"node":v,"extra":extra,"pos":box.get_center(),"low":box.position.y,
+		"radius":maxf(box.size.x,box.size.z)*.5,"gone":false})
+func declutter():
+	var removed=0
+	for a in decor:
+		if a.gone or a.id not in ["Plant","PlantTall"] or not is_instance_valid(a.node):continue
+		for b in decor:
+			if b==a or b.gone or absf(a.low-b.low)>1.2:continue
+			var flat=Vector2(a.pos.x-b.pos.x,a.pos.z-b.pos.z).length()
+			if flat<(a.radius+b.radius)*.88:
+				a.gone=true
+				removed+=1
+				a.node.queue_free()
+				for e in a.extra:
+					if e and is_instance_valid(e):e.queue_free()
+				break
+	decor.clear()
+	return removed
 
 func movable(id,p,mass,sz=1.0,rot=0.0,title="",mission=false):
 	var ob=preload("res://scripts/prop.gd").new()
+	sz*=collection.GROW.get(id,1.0)
 	var a=models[id].get_aabb()
+	# Hand-sized wares read as specks next to the chunky cast: everything small is a size up.
+	var big=maxf(a.size.x,maxf(a.size.y,a.size.z))*sz
+	if big<.9:sz*=lerpf(1.3,1.1,clampf((big-.3)/.6,0.,1.))
 	var dims=a.size*sz
 	if id=="Cola":dims.y=.92*sz
 	if id=="Burger":dims.x=sz;dims.z=sz
@@ -294,13 +385,13 @@ func shops():
 	box(delivery,Vector3(0,1.14,0),Vector3(4.27,.189,1.6),GOLD,.087,true)
 	box(delivery,Vector3(0,1.236,0),Vector3(4.02,.04,1.37),MINT,.018,false,true)
 	for s in [-1,1]:
-		label(delivery,Vector3(0,.587,s*.739),"★   LIVRARE   ★",.361).rotation.y=PI if s==-1 else 0
+		label(delivery,Vector3(0,.587,s*.739),"★   RIDICARE   ★",.361).rotation.y=PI if s==-1 else 0
 		box(delivery,Vector3(0,.019,s*1.41),Vector3(4.73,.029,1.14),MINT,.014)
 		for x in [-1.75,-.9,0,.9,1.75]:
 			for a in [-1,1]:box(delivery,Vector3(x+a*.099,.036,s*1.41),Vector3(.307,.013,.081),IVORY,0,false,true).rotation.y=-a*s*.58
 		box(delivery,Vector3(1.55*s,4.96,0),Vector3(.042,2.5,.042),INK)
 	box(delivery,Vector3(0,3.49,0),Vector3(4.56,.914,.269),SEA,.132)
-	for s in [-1,1]:label(delivery,Vector3(0,3.49,s*.156),"↓   ADU AICI   ↓",.408,"fff27a").rotation.y=PI if s==-1 else 0
+	for s in [-1,1]:label(delivery,Vector3(0,3.49,s*.156),"★   POFTĂ BUNĂ   ★",.408,"fff27a").rotation.y=PI if s==-1 else 0
 	lamp(pad+Vector3(0,2.8,1.89),"8bfff6",1.7,4.3)
 
 func furnish():
@@ -310,7 +401,7 @@ func furnish():
 			var k=int(z==0)
 			fixed("Desk"+str(k),p,0,1,Vector3(1.47,.949,1.44 if k==0 else 1.05))
 			for j in [-1,1]:
-				movable("Chair"+str((int(abs(z))+j+2+int(s))%3),p+Vector3(0,0,j*1.151),3.7,1,PI*.5*(1+j)+s*.17)
+				movable("Chair"+str((int(abs(z))+j+2+int(s))%3),p+Vector3(0,0,j*1.36),3.7,1,PI*.5*(1+j)+s*.17)
 			fixed("Plate",p+Vector3(-.34,.953,0))
 			fixed("Slice" if s==1 else "Burger",p+Vector3(-.34,1.029,-.124),0,.41)
 			movable("Cola" if s==1 else "Latte",p+Vector3(.344,.961,.249),.32,.44)
@@ -321,23 +412,21 @@ func furnish():
 			fixed("Vend",Vector3(13.45*s,0,z),-s*PI/2,1,Vector3(1.4,2.46,1.21))
 			fixed("Bin",Vector3(12.94*s,0,z+1.23),0,1,Vector3(.75,1,.75))
 		for p in [Vector3(8*s,0,13.55),Vector3(12.98*s,0,6),Vector3(12.98*s,0,-6.8),Vector3(9.46*s,0,8.86)]:fixed("Plant",p,0,1.3,Vector3(.91,2,.91))
-	movable("Desk1",Vector3(5.6,0,10.43),19,1,-.38)
-	movable("Bag",Vector3(4.3,0,11.56),1)
-	movable("Bag",Vector3(-6.19,0,10.44),1.2,1.4,.32)
-	movable("Cart",Vector3(-3.52,0,5.91),8.4,1,-.48)
-	movable("Cart",Vector3(8.76,0,-3.18),8.4,1,-1.7)
-	movable("Bag",Vector3(8.76,.564,-3.18),.8,1,.23)
-	movable("Mop",Vector3(5.33,0,3.54),9.2,1,.79)
-	movable("Wet",Vector3(3.35,0,4.46),1.8,1,-.521)
-	disc(puddle,2.31,1.63,"61d9e7").name="Puddle"
-	disc(puddle+Vector3(.59,0,-.52),1.26,.934,"61d9e7",.012)
-	for i in range(3):disc(puddle+Vector3(-.55+i*.201,0,.22-i*.133),.26,.071,"d4ffff",.021)
-	for i in range(3):
-		for j in range(3-i):movable("Box",Vector3(-4.171+.874*j+i*.442,.748*i,-3.42),1.6)
-	movable("Box",Vector3(-2.87,0,10.94),11,1.96,.28,"Colet uriaș")
-	movable("Pizza",Vector3(-5.4,0,8.9),1,1,.43)
-	movable("Fries",Vector3(2.43,0,6.53),.31,1.19,.175)
-	movable("Tray",Vector3(-1.6,0,6.41),.8,1.12,-.38)
-	movable("Burger",Vector3(-1.45,0,3.98),5.5,1.48,0,"Burger gigant",true)
-	movable("Pizza",Vector3(-8.52,0,-2.36),2.1,1.48,.29,"Pizza",true)
-	movable("Cola",Vector3(7.43,0,-3.61),1.25,1.61,0,"Suc XXL",true)
+	puddle=Vector3(10,0,9.95)
+	disc(puddle,1.55,1.04,"61d9e7").name="Puddle"
+	movable("Mop",puddle+Vector3(.85,0,0),9.2,1,.42)
+	movable("Wet",puddle+Vector3(-.72,0,0),.8)
+	for z in [16.4,20.8,25.2,28.8]:
+		for x in [-9.1,-4.88,0,4.88,9.1]:
+			if absf(x)>8 and z>25:continue
+			if x==0 and z<21:continue
+			var pos=Vector3(x,0,z)
+			movable("Desk1" if x!=0 else "Desk0",pos,14.7,1,0,"Masă")
+			for t in [-1,1]:
+				movable("Chair"+str((int(z)+t)%3),pos+Vector3(t*1.42,0,0),3.7,1,-t*PI*.5,"Scaun")
+			if int(z+x)%2==0:
+				movable("Plate",pos+Vector3(-.39,.95,.05),.41,1,0,"Farfurie")
+				movable("Taco" if z>22 else "Croissant",pos+Vector3(-.39,1.046,.05),.41,.84,0,"Gustare")
+				movable("CoffeeCup",pos+Vector3(.39,.96,-.13),.35,1,0,"Cafea")
+	for i in 3:
+		movable(["Burger","Pizza","Cola"][i],pad+Vector3((i-1)*1.23,1.26,0),1.0,.86,0,["Burger","Pizza","Suc"][i])

@@ -1,0 +1,131 @@
+﻿Escape AFI · Verificări în Godot 4.7
+GeForce GTX 1660 SUPER · fereastră 1920 × 1080 · VSync oprit
+Echilibrat a rulat cu editorul deschis. În timpul testului Ridicat a pornit încă o rulare din editor. Profilurile nu sunt direct comparabile.
+FPS reprezintă media pe 97 de cadre în fiecare perspectivă. p95 reprezintă durata în milisecunde sub care se încadrează 95% dintre cadre.
+
+
+Gameplay
+Studio textures 51 detailed versions 18 LOD pairs 50
+Crowd: 110 NPCs, staff 55, seated 9
+Walkable nodes 27942
+PASS Grounded
+PASS Props 1223 stock 734
+PASS Navmesh landing to ground floor
+PASS Route [(0.0, 0.0, 8.0), (-10.0, -6.4, 2.0)] end (-9.91, -6.4, 2.117)
+PASS Route [(-10.0, -6.4, 2.0), (10.0, -6.4, -121.0)] end (10.09, -6.4, -120.883)
+PASS Route [(-23.0, -6.4, -114.0), (-23.0, -9.6, -140.0)] end (-22.91, -10.0, -139.883)
+PASS Route [(0.0, 0.0, 8.0), (10.0, 0.0, -74.0)] end (10.09, 0.0, -73.883)
+PASS Map
+PASS Clothes stack
+PASS Sprint
+PASS Jump
+PASS Regen
+PASS Grab civilian
+PASS Upward toss
+PASS Recover
+PASS Aim at Carusel shelf
+PASS Shelf collection
+PASS Food
+PASS Peace by day
+PASS Witnessed incident by day
+PASS Closing
+PASS Guard chase and damage
+PASS Guard KO
+PASS Dawn restock
+PASS Defeat
+Studio textures 51 detailed versions 18 LOD pairs 50
+Crowd: 110 NPCs, staff 55, seated 9
+PASS Restart and record
+PASS Wall interactions and simultaneous mission limits
+PASS TV theft through grab
+FINISHED failures=0
+
+Routes
+Studio textures 51 detailed versions 18 LOD pairs 50
+Crowd: 110 NPCs, staff 55, seated 9
+PASS unobstructed entrances 53
+PASS route (40.9, 0.0, 5.8) -> (25.5, -6.4, 5.8) got (25.47646, -6.399014, 5.799999)
+PASS route (25.5, -6.4, 5.8) -> (40.9, 0.0, 5.8) got (40.98002, 0.000883, 5.800001)
+PASS route (11.6, 0.0, -1.31) -> (26.65, -6.4, -1.31) got (26.70626, -6.399014, -1.309999)
+PASS route (26.6, -6.4, 1.31) -> (11.6, 0.0, 1.31) got (11.57734, 0.000883, 1.309999)
+PASS route (86.0, -6.4, 0.0) -> (115.0, -6.4, 0.0) got (115.0269, -6.399117, -0.0)
+PASS route (115.0, -6.4, 0.0) -> (86.0, -6.4, 0.0) got (85.97319, -6.399014, 0.000003)
+PASS route (115.0, -6.4, -23.0) -> (149.0, -6.4, -23.0) got (149.047, -6.399117, -23.0)
+PASS route (149.0, -6.4, -23.0) -> (115.0, -6.4, -23.0) got (114.9529, -6.399117, -23.0)
+PASS route (-2.0, 0.0, -12.0) -> (-2.0, 0.0, -34.0) got (-1.999999, 0.000883, -34.07333)
+PASS route (-2.0, 0.0, -34.0) -> (-2.0, 0.0, -12.0) got (-2.000001, 0.000883, -11.92665)
+PASS route (42.0, -6.4, -10.51) -> (86.0, -6.4, -9.41) got (86.0598, -6.399014, -9.408532)
+PASS route (85.0, -6.4, 8.48) -> (45.0, -6.4, 10.6) got (44.92212, -6.399013, 10.60396)
+PASS route (30.0, -6.4, -13.6) -> (30.0, -6.4, -21.2) got (30.0, -6.399014, -21.26832)
+PASS route (42.0, 0.0, -10.51) -> (86.0, 0.0, -9.41) got (86.05865, 0.000883, -9.408532)
+PASS route (85.0, 0.0, 8.48) -> (45.0, 0.0, 10.6) got (44.92132, 0.000883, 10.604)
+PASS route (30.0, 0.0, -13.6) -> (30.0, 0.0, -21.2) got (30.22123, 0.000883, -21.38951)
+PASS route (54.0, -6.4, -9.0) -> (54.0, -6.4, 9.0) got (54.0, -6.399014, 9.060048)
+PASS belt carries stationary passenger (15.42343, -1.241203, 1.31)
+GALLERY END failures=0
+
+Footing
+Studio textures 51 detailed versions 18 LOD pairs 50
+Crowd: 110 NPCs, staff 55, seated 9
+Walkable nodes 27942
+FOOTING actors=46 samples=3238 day=3 failures=0
+
+Wardrobe
+Studio textures 51 detailed versions 18 LOD pairs 50
+Crowd: 110 NPCs, staff 55, seated 9
+Walkable nodes 27942
+PASS accessible clothing displays 44/44
+PASS route (50.26, 0.0, -19.5) -> (50.26, 0.0, -24.4) got (50.26, 0.000883, -24.445)
+WARDROBE END failures=0
+
+Echilibrat
+Studio textures 51 detailed versions 18 LOD pairs 50
+Crowd: 110 NPCs, staff 55, seated 9
+Walkable nodes 27942
+Studio in world 52 missing []
+TAA true
+DISPLAY (1920.0, 1080.0) scale 0.87000000476837 NVIDIA GeForce GTX 1660 SUPER
+Start FPS 21.3 median 47.93 ms p95 66.19 ms calls 1365.0 prim 1045853.0
+Coridor FPS 20.3 median 50.53 ms p95 60.99 ms calls 1200.0 prim 860552.0
+Court FPS 31.9 median 31.71 ms p95 42.80 ms calls 517.0 prim 376189.0
+Atrium FPS 31.4 median 32.33 ms p95 39.38 ms calls 1114.0 prim 914134.0
+Galerie FPS 31.7 median 29.72 ms p95 59.07 ms calls 787.0 prim 569440.0
+Vitrina FPS 49.5 median 19.33 ms p95 29.35 ms calls 315.0 prim 175982.0
+Moda FPS 46.1 median 20.27 ms p95 31.92 ms calls 309.0 prim 228625.0
+Carusel FPS 37.0 median 28.95 ms p95 38.15 ms calls 501.0 prim 536481.0
+Parter FPS 21.9 median 47.19 ms p95 67.91 ms calls 1118.0 prim 981176.0
+Terasa FPS 31.9 median 30.55 ms p95 59.97 ms calls 198.0 prim 199764.0
+Exterior FPS 24.9 median 35.64 ms p95 78.69 ms calls 1150.0 prim 1195584.0
+Rece FPS 50.9 median 18.60 ms p95 31.68 ms calls 89.0 prim 143298.0
+Lumina FPS 21.9 median 46.82 ms p95 69.78 ms calls 516.0 prim 441859.0
+Sic FPS 32.0 median 30.50 ms p95 48.17 ms calls 621.0 prim 522785.0
+Haine FPS 49.6 median 18.99 ms p95 30.20 ms calls 377.0 prim 385212.0
+Carti FPS 42.0 median 20.69 ms p95 36.39 ms calls 330.0 prim 229744.0
+Nord FPS 37.6 median 17.08 ms p95 54.82 ms calls 674.0 prim 831968.0
+Noapte FPS 50.4 median 20.25 ms p95 21.78 ms calls 863.0 prim 1203150.0
+
+Ridicat
+Studio textures 51 detailed versions 18 LOD pairs 50
+Crowd: 110 NPCs, staff 55, seated 9
+Walkable nodes 27942
+Studio in world 52 missing []
+TAA true
+DISPLAY (1920.0, 1080.0) scale 1.0 NVIDIA GeForce GTX 1660 SUPER
+Start FPS 63.5 median 15.98 ms p95 17.17 ms calls 1443.0 prim 1149577.0
+Coridor FPS 69.8 median 14.50 ms p95 15.28 ms calls 1318.0 prim 976804.0
+Court FPS 66.9 median 15.66 ms p95 16.05 ms calls 512.0 prim 395947.0
+Atrium FPS 38.5 median 25.77 ms p95 31.99 ms calls 1232.0 prim 1005201.0
+Galerie FPS 22.8 median 38.38 ms p95 77.50 ms calls 894.0 prim 598523.0
+Vitrina FPS 15.5 median 52.00 ms p95 194.74 ms calls 320.0 prim 193852.0
+Moda FPS 23.8 median 40.54 ms p95 72.99 ms calls 311.0 prim 273544.0
+Carusel FPS 16.9 median 53.39 ms p95 100.64 ms calls 560.0 prim 608194.0
+Parter FPS 15.0 median 68.19 ms p95 105.54 ms calls 1275.0 prim 1087408.0
+Terasa FPS 32.2 median 28.56 ms p95 43.76 ms calls 218.0 prim 234442.0
+Exterior FPS 17.8 median 53.21 ms p95 79.90 ms calls 1306.0 prim 1267597.0
+Rece FPS 14.8 median 51.25 ms p95 185.83 ms calls 79.0 prim 137532.0
+Lumina FPS 23.3 median 40.67 ms p95 65.46 ms calls 719.0 prim 513879.0
+Sic FPS 16.0 median 62.95 ms p95 94.49 ms calls 850.0 prim 694998.0
+Haine FPS 20.6 median 45.24 ms p95 68.30 ms calls 485.0 prim 435276.0
+Carti FPS 13.9 median 70.09 ms p95 105.87 ms calls 476.0 prim 263416.0
+Nord FPS 10.0 median 98.02 ms p95 159.09 ms calls 885.0 prim 986134.0
+Noapte FPS 24.0 median 34.38 ms p95 95.32 ms calls 938.0 prim 1282524.0

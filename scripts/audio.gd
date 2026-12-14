@@ -6,7 +6,7 @@ func _ready():
 		if AudioServer.get_bus_index(id)<0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count-1,id)
-	for key in "whiff sweep bonk squirt splash bubble dry snack bag swap thump air music mall step run hop fall land ouch take drop throw metal tray plastic cardboard chair wheels click pause slip done victory".split(" "):
+	for key in "whiff sweep bonk squirt splash bubble dry snack bag swap thump air music mall step run hop fall land ouch take drop throw metal tray plastic cardboard chair wheels click pause slip done victory shatter".split(" "):
 		clips[key]=load("res://assets/audio/"+key+".wav")
 	for id in ["music","mall"]:
 		var clip=clips[id]

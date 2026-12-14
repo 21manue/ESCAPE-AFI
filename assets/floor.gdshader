@@ -1,6 +1,8 @@
 shader_type spatial;
 // Procedural stylised floors in world space: 0 planks, 1 tiles, 2 checker, 3 concrete,
 // 4 grass, 5 pavers, 6 deck, 7 asphalt.
+uniform sampler2D coat:source_color,repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D grain:repeat_enable,filter_linear_mipmap;
 uniform int pattern=0;
 uniform vec3 a:source_color=vec3(.8);
 uniform vec3 b:source_color=vec3(.7);
@@ -57,5 +59,11 @@ void fragment(){
   c=mix(a,b,n);
   r=.9;
  }
- ALBEDO=c;ROUGHNESS=r;SPECULAR=.3;
+ vec2 uv=p/((pattern==4)?3.2:1.);
+ vec3 n=texture(grain,uv).rgb;
+ vec3 tex=texture(coat,uv).rgb;
+ ALBEDO=pattern==4?mix(c,tex,.81):c*tex;
+ ROUGHNESS=pattern<3||pattern==6?n.z:r;
+ NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(n.x-.5,0.,n.y-.5)*.42);
+ SPECULAR=.44;
 }

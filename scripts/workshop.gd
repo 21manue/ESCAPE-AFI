@@ -20,12 +20,6 @@ static func install(room):
 				room.movable("Desk1" if z==0 else "Desk0",pos,14.7,1,0,"Masă").difficulty=1.22
 				room.movable("Plate",pos+Vector3(-.34,.973,0),.34,1,0,"Farfurie")
 				room.movable("Slice" if side==1 else "Burger",pos+Vector3(-.34,1.091,-.124),.25,.41,0,"Gustare")
-	room.movable("Door",Vector3(-8.78,0,10.72),9,1,-.38,"Ușă")
-	room.movable("Foam",Vector3(-2.87,0,12.77),4.8,1,PI/2,"Saltea")
-	room.movable("Cabinet",Vector3(-6.26,0,11.86),17,1,PI,"Dulap")
-	room.movable("Bed",Vector3(2.44,0,11.91),20,1,-.25,"Pat").difficulty=1.32
-	room.movable("Door",Vector3(8.42,0,11.33),9,1,.42,"Ușă")
-	for i in 4:room.movable("Box",Vector3(8.86+1.03*(i%2),.89*floor(i/2.0),5.41),1.9,1.2)
 	for ob in room.props:
 		compound(room,ob)
 		if ob.mass>8 and ob.key not in ["Cart","Mop"]:ob.sound_material="thump"
@@ -34,12 +28,16 @@ static func install(room):
 	# Limit very small details behind the atrium. Physics remains active throughout the mall.
 	for n in room.get_children():
 		if n is MeshInstance3D and n.mesh and n.mesh.get_aabb().size.length()<4.5:
-			n.visibility_range_end=34.0
+			n.visibility_range_end=70.0 if n.mesh.get_aabb().size.length()>1.1 else 38.
 		if n is RigidBody3D:
 			for m in n.get_children():
 				if m is MeshInstance3D:
-					m.visibility_range_end=22 if n.dims.length()<1.25 else 39
-					m.visibility_range_end_margin=2
+					var extent=n.dims.length()
+					m.lod_bias=.56
+					m.visibility_range_end=34 if extent<.9 else (58 if extent<1.6 else 86)
+					m.visibility_range_end_margin=5
+					m.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+					if extent<.57:m.cast_shadow=0
 	# String lights and striped storefront trim in the original palette.
 	for j in range(4):
 		var g=room.group_at(Vector3.ZERO,j*PI*.5)
@@ -58,15 +56,15 @@ static func install(room):
 		for x in [-12.4,12.4]:
 			var pot=room.fixed("Plant",Vector3(x,0,-12.88),0,1.41,Vector3(.89,2.1,.89),g)
 			pot.rotation.y=j
-	room.env.ssao_radius=.8
-	room.env.ssao_intensity=2.65
+	room.env.ssao_radius=1.09
+	room.env.ssao_intensity=3.64
 	room.env.ambient_light_energy=.55
-	room.sun.shadow_opacity=.74
+	room.sun.shadow_opacity=.93
 	room.sun.light_color=Color("fff0da")
 
 static func compound(room,o):
 	var parts=[]
-	if o.key.begins_with("Chair"):
+	if o.key in ["Chair0","Chair1","Chair2"]:
 		parts=[[Vector3(0,.499,0),Vector3(.58,.13,.55)],[Vector3(0,.775,-.224),Vector3(.58,.5,.136)]]
 		for s in [-1,1]:
 			for j in [-1,1]:parts.append([Vector3(s*.219,.236,j*.196),Vector3(.08,.47,.082)])
@@ -88,4 +86,3 @@ static func compound(room,o):
 	for data in parts:room.collider(o,data[1]).position=data[0]-Vector3.UP*o.dims.y*.5
 	o.center_of_mass_mode=RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	o.center_of_mass=Vector3.DOWN*o.dims.y*.089
-

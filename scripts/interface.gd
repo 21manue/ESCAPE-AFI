@@ -95,21 +95,60 @@ func button(parent,id,txt,x,y,w,h,c=GOLD):
 	buttons[id]=b
 	return b
 
+var result=""
+var best=0
+var overlay
+var banner
+var stamina
+var value
+var alert
+var points
 func hud():
-	var p=panel(play,42,38,690,171,"192343f4",29,12)
-	text(p,"OPERAȚIUNEA BURGERUL GIGANT",26,12,563,42,26,GOLD,0)
-	count=text(p,"0 / 3",576,11,92,42,26,AQUA)
-	text(p,preload("res://scripts/mission.gd").TASK,26,54,640,40,24,W,0,false)
-	for i in 3:
-		var chip=panel(p,24+i*217,106,206,45,"344369",16)
-		chips.append(text(chip,["Burger","Pizza","Suc XXL"][i],0,0,206,45,22,W))
-	var bottom=panel(play,40,974,593,66,"192343ea",22,7)
-	text(bottom,"Tab   Rucsac      Spațiu ×2   Salt dublu      Esc   Pauză",0,0,593,66,21,W,1,false)
-	hint=text(play,"",0,840,1920,70,28,W)
-	note=text(play,"",0,221,1920,60,37,GOLD)
-	for t in [hint,note]:
+	overlay=preload("res://scripts/markers.gd").new()
+	overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	play.add_child(overlay)
+	var p=panel(play,42,38,426,191,"192343ee",29,10)
+	count=text(p,"",24,8,378,49,26,GOLD,0)
+	panel(p,25,57,372,3,"445578",1)
+	for i in 3:chips.append(text(p,"",24,65+i*38,380,36,22,W,0,false))
+	var score=panel(play,484,40,164,54,"192343df",19,5)
+	points=text(score,"",0,0,164,54,23,GOLD)
+	var meter=panel(play,1592,126,281,73,NAVY,25,8)
+	stamina=panel(meter,22,42,235,13,AQUA,6)
+	text(meter,"ENERGIE",23,5,220,35,20,W,0)
+	value=text(meter,"",22,5,232,35,20,AQUA,2)
+	var bottom=panel(play,40,974,598,66,"192343ea",22,7)
+	text(bottom,"E  Ia    M  Hartă    Tab  Rucsac    N  Noapte    Esc  Ajutor",0,0,598,66,21,W,1,false)
+	hint=text(play,"",0,836,1920,70,26,W)
+	note=text(play,"",0,238,1920,60,34,GOLD)
+	alert=text(play,"",660,37,600,56,30,R)
+	for t in [hint,note,alert]:
 		t.add_theme_color_override("font_outline_color",Color(NAVY))
-		t.add_theme_constant_override("outline_size",12)
+		t.add_theme_constant_override("outline_size",11)
+	banner=headline(play,"",0,351,1920,97,GOLD)
+func announce(msg):
+	banner.text=msg
+	banner.show()
+	banner.pivot_offset=Vector2(960,70)
+	banner.scale=Vector2.ONE*.62
+	banner.create_tween().tween_property(banner,"scale",Vector2.ONE,.39).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+func clock(s):
+	var sec=ceili(s.remaining)
+	count.text=("%s %d     •     %02d:%02d"%["NOAPTEA" if s.night else "ZIUA",s.day,sec/60,sec%60])
+	count.add_theme_color_override("font_color",Color(AQUA if s.night else GOLD))
+	points.text="★   "+str(s.score)
+	value.text="%d / %d"%[s.items.energy,s.items.cap()]
+	stamina.size.x=235*s.items.energy/s.items.cap()
+	stamina.modulate=Color("ff9856") if s.spent else Color.WHITE
+	alert.text="URMĂRIT   ×"+str(s.pursuit) if s.pursuit else ("ATENȚIE LA PAZĂ!" if s.crime>0 else ("NU TE LĂSA VĂZUT" if s.night else ""))
+	alert.add_theme_color_override("font_color",Color(R if s.pursuit else GOLD))
+func list_tasks(s):
+	for i in 3:
+		var id=s.tasks[i]
+		var task=s.TASKS[id]
+		var ok=s.counts[id]>=task[1]
+		chips[i].text=("✓    " if ok else "•    ")+task[0]+("   %d/%d"%[s.counts[id],task[1]] if task[1]>1 else "")
+		chips[i].add_theme_color_override("font_color",Color(AQUA if ok else W))
 func toast(txt):
 	note.text=txt
 	timer=2.1
@@ -117,24 +156,21 @@ func toast(txt):
 	note.pivot_offset=note.size*.5
 	note.create_tween().tween_property(note,"scale",Vector2.ONE,.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-func progress(world,mission):
-	count.text=str(mission.total)+" / 3"
-	for i in 3:
-		var checked=world.targets[i].served
-		chips[i].get_parent().add_theme_stylebox_override("panel",style(AQUA if checked else "36456c",16))
-		chips[i].text=("✓  " if checked else "")+["Burger","Pizza","Suc XXL"][i]
-		chips[i].add_theme_color_override("font_color",Color(NAVY if checked else W))
-
-func update(dt,hands,fallen,done):
+func update(dt,hands,fallen,items):
 	timer-=dt
 	note.visible=timer>0
 	if fallen:hint.text="Pufi își revine..."
 	elif hands.held:
-		hint.text="Q   Aruncă      •      Rotiță   Distanță      •      Clic mijloc   Rotește"
+		hint.text="Q   Aruncă      •      Balans + dă drumul   Aruncă tare      •      Rotiță   Distanță      •      Clic mijloc   Rotește"
 		if hands.held.quest:hint.text+="      •      La tejghea!"
-	elif hands.nearest:hint.text="Ține clic dreapta   •   "+hands.nearest.title
-	elif done:hint.text="Explorează în voie   •   Esc pentru o rundă nouă"
+	elif hands.nearest:
+		hint.text="Ține clic dreapta   •   "+hands.nearest.title
+		if hands.nearest.get("person"):hint.text="E   Vorbește   •   Ține clic dreapta   Ridică   •   "+hands.nearest.title
 	else:hint.text=""
+	var o=hands.held if hands.held else hands.nearest
+	if not fallen and o and o.key in items.INFO:
+		hint.text="E   Pune în rucsac   •   "+items.INFO[o.key][0]+"      /      "+("Q   Aruncă" if hands.held else "Clic dreapta   Ridică")
+		if o.key in items.WEAR:hint.text+="    •    "+items.WEAR[o.key][6]
 func headline(parent,txt,x,y,w,sz,col):
 	var t=text(parent,txt,x,y,w,sz*1.5,sz,col)
 	t.add_theme_constant_override("outline_size",24)
@@ -168,25 +204,26 @@ func display(kind):
 		headline(logo,"ESCAPE",0,0,700,110,W)
 		headline(logo,"AFI!",0,98,700,191,GOLD)
 		var band=panel(logo,69,355,562,79,R,22,10)
-		text(band,"M A L L   M A Y H E M",0,0,562,77,32,W)
-		button(menu,"start","JOACĂ",204,625,469,94,GOLD)
-		button(menu,"options","SETĂRI",204,738,469,81,W)
-		button(menu,"exit","IEȘIRE",204,839,469,81,W)
-		text(menu,"BRAȘOV    /    FOOD COURT    •    ORA 22:01",96,962,690,49,22,W)
+		text(band,"T U R A   D E   N O A P T E",0,0,562,77,32,W)
+		button(menu,"hero","PERSONAJ:  "+["BĂIAT","FATĂ"][int(settings.get("hero",0))%2],204,590,469,70,AQUA)
+		button(menu,"start","JOACĂ",204,674,469,90,GOLD)
+		button(menu,"options","SETĂRI",204,778,469,74,W)
+		button(menu,"exit","IEȘIRE",204,866,469,74,W)
+		text(menu,"BRAȘOV   /   REZISTĂ CÂT MAI MULTE NOPȚI   •   RECORD  "+str(best),96,962,690,49,22,W)
 	else:
 		panel(menu,-1800,-1400,5400,3800,"0d17359e",0)
 		if kind=="options":options()
 		if kind=="pause":
 			var card=panel(menu,535,92,850,899,NAVY,54,26)
 			text(card,"PAUZĂ",0,34,850,93,61,GOLD)
-			text(card,"WASD   Mers    Shift   Sprint    Ctrl   Ghemuire    Spațiu ×2   Salt\nClic dreapta   Ține    Mijloc   Rotește    Q   Aruncă    Rotiță   Zoom\n1–4   Alege    Clic stânga   Folosește    R   Reumple    Tab   Rucsac\nT   Recuperează comenzile nelivrate       F3   FPS",20,141,810,201,23,W,1,false)
+			text(card,"WASD   Mers    Shift   Sprint    Ctrl   Ghemuire    Spațiu ×2   Salt\nClic dreapta   Ține    Mijloc   Rotește    Q   Aruncă    Balans+drumul  Aruncă tare    Rotiță   Zoom\n1–4   Alege    Clic stânga   Folosește    R   Reumple    Tab   Rucsac\nE  Adună     M  Hartă     N  Sari la noapte     F3  FPS",20,141,810,201,23,W,1,false)
 			for i in 5:button(card,["resume","restart","options","home","exit"][i],["CONTINUĂ","REÎNCEPE","SETĂRI","MENIU PRINCIPAL","IEȘIRE"][i],153,379+i*98,544,79,[GOLD,AQUA,W,W,W][i])
-		if kind=="win":
+		if kind=="dead":
 			var card=panel(menu,440,188,1040,686,NAVY,54,28)
 			text(card,"★     ★     ★",0,39,1040,94,67,GOLD)
-			text(card,"COMANDĂ LIVRATĂ!",0,156,1040,116,69,AQUA)
-			text(card,"3 din 3. Până și sucul a ajuns în picioare!",0,285,1040,61,34,W,1,false)
-			button(card,"resume","MAI EXPLOREAZĂ",214,397,612,94,GOLD)
+			text(card,"TE-A PRINS PAZA!",0,156,1040,116,69,AQUA)
+			text(card,result,0,285,1040,61,34,W,1,false)
+			button(card,"home","MENIU PRINCIPAL",214,397,612,94,GOLD)
 			button(card,"restart","ÎNCĂ O RUNDĂ",214,518,612,84,W)
 	menu.modulate.a=0
 	menu.create_tween().tween_property(menu,"modulate:a",1.0,.13)
@@ -196,6 +233,7 @@ func options():
 	text(card,"SETĂRI",0,25,976,80,54,GOLD)
 	var keys=["Master","Music","Effects","Ambience","Character","sens","quality","size","full","vsync","fps"]
 	var tags=["Volum general","Muzică","Efecte sonore","Ambianță","Personaj","Sensibilitate mouse","Calitate grafică","Rezoluție","Ecran complet","Sincronizare verticală","Afișează FPS"]
+	var options={"quality":["Economic","Echilibrat","Ridicat"],"size":["1280 × 720","1600 × 900","1920 × 1080"]}
 	for i in keys.size():
 		var key=keys[i]
 		var y=122+i*68
@@ -217,7 +255,7 @@ func options():
 			slider.value_changed.connect(func(num):settings[key]=num;val.text=str(int(num))+"%";action.call("apply"))
 			card.add_child(slider)
 		else:
-			var choices=[["Economic","Echilibrat","Ridicat"],["1280 × 720","1600 × 900","1920 × 1080"],["Nu","Da"]][mini(i-6,2)]
+			var choices=options.get(key,["Nu","Da"])
 			var b=button(card,key,choices[int(settings[key])],486,y,411,58,AQUA)
 			b.pressed.connect(func():
 				settings[key]=(int(settings[key])+1)%choices.size()
