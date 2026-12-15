@@ -2,11 +2,12 @@ extends RefCounted
 const TASKS={
 	"smoke":["Fumează în mall (F)",1],"tv":["Fură un televizor",1],"poster":["Vandalizează afișe (F)",2],
 	"collect":["Ia marfă cu E",3],"eat":["Consumă gustări",2],"throw":["Aruncă obiecte cu Q",3],
-	"wear":["Echipează o haină",1],"escape":["Scapă de patrulă",1],"metro":["Traversează pasajul",1],
-	"shop":["Intră în magazine diferite",4],"lift":["Ridică un personaj",1],"street":["Găsește stația AFI",1],
+	"wear":["Echipează o haină",1],"escape":["Scapă de patrulă",1],"metro":["Urcă pe scara rulantă",1],
+	"shop":["Intră în magazine diferite",4],"lift":["Ridică un personaj",1],"street":["Ieși pe terasa Tucano",1],
 	"knock":["Scoate un paznic din joc",1],"rare":["Găsește ceva epic",1],"roof":["Ieși pe terasă",1],
 	"carusel":["Ia produse din Carusel",3],"combo":["Fă salturi duble",5],"toy":["Ia o baghetă sau un ciocan",1],
 	"tech":["Ridică electronice",2],"undetected":["Secunde ascuns noaptea",25],"bus":["Ia o haină de afară",1]}
+const AFI=preload("res://scripts/afi/layout.gd")
 const JOBS=[["collect","eat","throw"],["smoke","tv","poster"],["wear","shop","lift"],["street","metro","bus"],["carusel","rare","escape"],["toy","tech","knock"],["combo","roof","undetected"]]
 var g
 var day=1
@@ -39,28 +40,34 @@ func setup(game):
 	items=g.items
 	best=g.cfg.get_value("records","nights",0)
 	var mall=g.world.get_node("Mall")
-	for y in [0,-6.4]:
-		for z in [-4.18,0,4.18]:
+	# Poster and no-smoking panels on the west end caps of the central blocks, both floors.
+	for spot in [[37.2,-6.4],[38.8,0.0]]:
+		for k in 3:
+			var py=38.0+(k-1)*4.18
 			var panel=Node3D.new()
 			mall.add_child(panel)
 			panel.rotation.y=-PI*.5
-			panel.position=Vector3(44.63,1.66+y,z)
-			var smoke=z==0
+			panel.position=AFI.g(spot[0]-.1,py,spot[1]+1.66)
+			var smoke=k==1
 			panel.name=("Fum" if smoke else "Afis")+"_"+str(panel.get_index())
 			panel.add_to_group("smoke_spot" if smoke else "vandal_poster")
-			var c="154971" if smoke else ("bd245a" if z>0 else "5c46bf")
+			var c="154971" if smoke else ("bd245a" if k==0 else "5c46bf")
 			g.world.box(panel,Vector3.ZERO,Vector3(1.43,1.74,.17),"ffd787",.075)
 			g.world.box(panel,Vector3(0,0,.088),Vector3(1.32,1.62,.038),c,.018)
 			g.world.label(panel,Vector3(0,.54,.12),"AFI   /   BRAȘOV",.102,"ffdf99")
-			g.world.label(panel,Vector3(0,.14,.12),"FĂRĂ\nFUM" if smoke else ("−50%" if z>0 else "2 + 1"),.224 if smoke else .31)
+			g.world.label(panel,Vector3(0,.14,.12),"FĂRĂ\nFUM" if smoke else ("−50%" if k==0 else "2 + 1"),.224 if smoke else .31)
 			g.world.label(panel,Vector3(0,-.52,.12),"F   •   Fumează" if smoke else "F   •   Mâzgălește",.117).visibility_range_end=6
 			var ink=g.world.label(panel,Vector3(0,.04,.14),"HA!\nHA!",.39,"e4ff39",15)
 			ink.rotation.z=.32
 			ink.hide()
 			signs.append([panel,ink])
-	for row in [["Frog",122.48,-14,"ParkBench"],["Boost",122.48,22,"ParkBench"],["Dash",122.48,32,"ParkBench"],["Pudding",105.4,9,"OutTable"],["Kit",105.4,-12.47,"OutTable"],["Bunny",101,14,"ParkBench"],["Fizz",105.4,19.41,"OutTable"]]:
+	# Outdoor goods on the upper terrace: benches and tables with a garment or a snack on each.
+	for row in [["Frog",150.8,18.0,"ParkBench"],["Boost",150.8,58.0,"ParkBench"],["Dash",156.8,30.0,"ParkBench"],["Pudding",153.8,24.0,"OutTable"],["Kit",153.8,52.0,"OutTable"],["Bunny",156.8,46.0,"ParkBench"],["Fizz",153.8,38.0,"OutTable"]]:
+		if not g.world.models.has(row[3]) or not g.world.models.has(row[0]):continue
+		var at=AFI.g(row[1],row[2],0.0)
+		g.world.fixed(row[3],at,PI*.5,1.0,Vector3(1.0,.5,2.2) if row[3]=="ParkBench" else Vector3(1.2,.8,1.2))
 		var y=.48 if row[3]=="ParkBench" else g.world.models[row[3]].get_aabb().size.y*g.world.collection.GROW.get(row[3],1.0)
-		var ob=g.world.movable(row[0],mall.to_global(Vector3(row[1]+(.09 if y==.48 else 0),-6.4+y,row[2])),.58,.81,PI*.5,items.INFO[row[0]][0])
+		var ob=g.world.movable(row[0],at+Vector3(0,y,0),.58,.81,PI*.5,items.INFO[row[0]][0])
 		ob.freeze=true
 		ob.displayed=true
 		ob.shade.hide()
@@ -175,11 +182,11 @@ func take():
 		desc+="   •   "+w[4]+"   "+w[6]
 		reward("wear")
 		if w[4]!="Rar":reward("rare")
-		if o.home.origin.z< -99:reward("bus")
+		if AFI.outside(o.home.origin):reward("bus")
 	else:desc+="   •   Clic stânga pentru utilizare"
 	g.ui.toast(desc)
 	if o.key in ["Bonker","Baton"]:reward("toy")
-	if o.home.origin.y< -4 and o.home.origin.z>31 and absf(o.home.origin.x)<22:reward("carusel")
+	if AFI.inside_shop(o.home.origin,"CARUSEL"):reward("carusel")
 	reward("collect")
 func hurt(amount):
 	if invuln>0 or g.state!="play":return
@@ -320,10 +327,13 @@ func step(dt,cmd):
 			nearest.checkpoint=p+Vector3(randf_range(-4,4),0,randf_range(-4,4))
 			nearest.search=15.0
 			nearest.retry=0.0
-	if p.z< -119 and absf(p.x-10)<6:reward("street")
-	if p.x< -18 and p.y>-.6 and p.z>-14:reward("roof")
-	if p.y< -9 and p.z> -134 and absf(p.x+23)<3:underground=true
-	if underground and p.z< -143 and absf(p.x+23)<3:reward("metro")
+	if AFI.in_rect(p,AFI.TUCANO_TERRACE) and p.y< -5:reward("street")
+	if AFI.in_rect(p,AFI.TERRACE) and p.y>-.6:reward("roof")
+	for e in AFI.ESCALATORS:
+		if AFI.in_rect(p,AFI.escalator_hole(e)) and p.y>-5.8 and p.y< -.6:underground=true
+	if underground and p.y>-.3:
+		underground=false
+		reward("metro")
 	if "shop" in tasks:
 		for s in g.crowd.stores:
 			if not visited.has(s.node) and p.distance_to(s.entrance)<2:

@@ -1,5 +1,6 @@
 extends CharacterBody3D
-const START=Vector3(0,0.05,8.5)
+# Inside the main west entrance of the AFI mall, ground floor (scripts/afi/layout.gd: px 6, py 38).
+const START=Vector3(-61,-6.35,0)
 @export var speed:=4.3
 @export var sprint:=7.4
 var face:=PI

@@ -54,25 +54,10 @@ func _ready():
 	shadow_mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	shadow_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	shadow_mat.albedo_texture=tex
-	if has_node("Sun"):
-		sun=$Sun
-		env=$Lighting.environment
-		delivery=$Delivery
-		pad=delivery.position
-		puddle=$Puddle.position.slide(Vector3.UP)
-		for ob in get_children():
-			if ob is RigidBody3D:
-				props.append(ob)
-				ob.home=ob.transform
-				if ob.quest:
-					targets.append(ob)
-					ob.marker.no_depth_test=false
-					ob.marker.visibility_range_end=26
-		return
 	lighting()
-	shops()
+	afi=preload("res://scripts/afi/builder.gd").new()
+	afi.build(self)
 	furnish()
-	preload("res://scripts/mall.gd").new().build(self)
 
 # Ground floor is below the original food court. Probe the actual slab or ramp.
 func surface_y(p:Vector3):
@@ -138,8 +123,6 @@ func lighting():
 	sun.shadow_blur=1.38
 	sun.shadow_normal_bias=.68
 	add_child(sun)
-	for x in [-8,0,8]:
-		for z in [-9,0,9]: lamp(Vector3(x,4.6,z),"ffe8c8",3.6,8.5)
 
 func lamp(p,c,en,r,cast=false):
 	var l=OmniLight3D.new()
@@ -378,55 +361,54 @@ func group_at(p,angle):
 	node.rotation.y=angle
 	return node
 
-func shops():
-	delivery=group_at(pad,0)
-	delivery.name="Delivery"
-	box(delivery,Vector3(0,.56,0),Vector3(4.1,1.12,1.43),SEA,.16,true)
-	box(delivery,Vector3(0,1.14,0),Vector3(4.27,.189,1.6),GOLD,.087,true)
-	box(delivery,Vector3(0,1.236,0),Vector3(4.02,.04,1.37),MINT,.018,false,true)
-	for s in [-1,1]:
-		label(delivery,Vector3(0,.587,s*.739),"★   RIDICARE   ★",.361).rotation.y=PI if s==-1 else 0
-		box(delivery,Vector3(0,.019,s*1.41),Vector3(4.73,.029,1.14),MINT,.014)
-		for x in [-1.75,-.9,0,.9,1.75]:
-			for a in [-1,1]:box(delivery,Vector3(x+a*.099,.036,s*1.41),Vector3(.307,.013,.081),IVORY,0,false,true).rotation.y=-a*s*.58
-		box(delivery,Vector3(1.55*s,4.96,0),Vector3(.042,2.5,.042),INK)
-	box(delivery,Vector3(0,3.49,0),Vector3(4.56,.914,.269),SEA,.132)
-	for s in [-1,1]:label(delivery,Vector3(0,3.49,s*.156),"★   POFTĂ BUNĂ   ★",.408,"fff27a").rotation.y=PI if s==-1 else 0
-	lamp(pad+Vector3(0,2.8,1.89),"8bfff6",1.7,4.3)
-
+# Loose furniture of the new mall: food court seating around the islands, benches and plants
+# along the walkways, trolleys by the hypermarket and the slippery puddle with its mop.
+const AFI=preload("res://scripts/afi/layout.gd")
+var afi
+func free_spot(px,py,f,r=1.6):
+	for s in AFI.SHOPS:
+		if s.floor!=f and not (s.get("storeys",1)==2 and f==1):continue
+		var fp=AFI.footprint(s)
+		var r0=r
+		if s.get("island",false):r=maxf(r,3.0)
+		if px>fp[0]-r and px<fp[2]+r and py>fp[1]-r and py<fp[3]+r:return false
+		r=r0
+	for h in AFI.VOIDS:
+		if f==1 and px>h[0]-r and px<h[2]+r and py>h[1]-r and py<h[3]+r:return false
+	for e in AFI.ESCALATORS:
+		var h=AFI.escalator_hole(e)
+		if px>h[0]-r-2 and px<h[2]+r+2 and py>h[1]-r and py<h[3]+r:return false
+	return true
 func furnish():
-	for s in [-1,1]:
-		for z in [-6.4,0,6.6]:
-			var p=Vector3(6.7*s,0,z)
-			var k=int(z==0)
-			fixed("Desk"+str(k),p,0,1,Vector3(1.47,.949,1.44 if k==0 else 1.05))
-			for j in [-1,1]:
-				movable("Chair"+str((int(abs(z))+j+2+int(s))%3),p+Vector3(0,0,j*1.36),3.7,1,PI*.5*(1+j)+s*.17)
-			fixed("Plate",p+Vector3(-.34,.953,0))
-			fixed("Slice" if s==1 else "Burger",p+Vector3(-.34,1.029,-.124),0,.41)
-			movable("Cola" if s==1 else "Latte",p+Vector3(.344,.961,.249),.32,.44)
-			movable("Tray",p+Vector3(.211,.956,-.25),.8,.812)
-		fixed("Sofa",Vector3(5.4*s,0,13.43),PI,1,Vector3(2.84,1.24,1))
-		fixed("Bench",Vector3(12.81*s,0,8.05),-s*PI/2,1,Vector3(2.84,1.24,1))
-		for z in [-11,11]:
-			fixed("Vend",Vector3(13.45*s,0,z),-s*PI/2,1,Vector3(1.4,2.46,1.21))
-			fixed("Bin",Vector3(12.94*s,0,z+1.23),0,1,Vector3(.75,1,.75))
-		for p in [Vector3(8*s,0,13.55),Vector3(12.98*s,0,6),Vector3(12.98*s,0,-6.8),Vector3(9.46*s,0,8.86)]:fixed("Plant",p,0,1.3,Vector3(.91,2,.91))
-	puddle=Vector3(10,0,9.95)
+	# Food court: tables with chairs on a 4.6 m grid, away from the islands.
+	var row=0
+	for py in range(7,72,7):
+		for px in range(105,145,7):
+			var x=px+(3.5 if row%2 else 0.0)
+			if not free_spot(x,py,1,2.6) or x>144:continue
+			var pos=AFI.g(x,py,0.0)
+			movable("Desk1" if (int(x)+py)%2 else "Desk0",pos,14.7,1,0,"Masă")
+			for t in [-1,1]:
+				movable("Chair"+str((py+t+2)%3),pos+Vector3(t*1.42,0,0),3.7,1,-t*PI*.5,"Scaun")
+			if (int(x)+py)%3==0:
+				movable("Plate",pos+Vector3(-.39,.95,.05),.41,1,0,"Farfurie")
+				movable(["Taco","Croissant","Burger"][(int(x)+py)%3] if models.has("Taco") else "Burger",pos+Vector3(-.39,1.046,.05),.41,.84,0,"Gustare")
+				movable("CoffeeCup" if models.has("CoffeeCup") else "Cola",pos+Vector3(.39,.96,-.13),.35,1,0,"Cafea")
+		row+=1
+	# Benches, plants and bins along both floors, clear of the shops and the openings.
+	for f in [0,1]:
+		var y=AFI.level_y(f)
+		for c in AFI.CORRIDORS:
+			for px in range(10,111,14):
+				for py in [c[0]+3.2,c[1]-3.2]:
+					if not free_spot(px,py,f,1.8):continue
+					var p=AFI.g(px,py,y)
+					var face=0.0 if py<(c[0]+c[1])*.5 else PI
+					if (px/14+f)%2==0:fixed("Bench",p,face,1,Vector3(2.84,1.24,1))
+					else:fixed("Plant",p,0,1.3,Vector3(.91,2,.91))
+	for k in 6:movable("Cart",AFI.g(112.8+(k%3)*1.3,10.5+(k/3)*1.6,AFI.G0),12.0,1,PI*.5)
+	puddle=AFI.g(30.0,19.0,AFI.G0)
 	disc(puddle,1.55,1.04,"61d9e7").name="Puddle"
 	movable("Mop",puddle+Vector3(.85,0,0),9.2,1,.42)
 	movable("Wet",puddle+Vector3(-.72,0,0),.8)
-	for z in [16.4,20.8,25.2,28.8]:
-		for x in [-9.1,-4.88,0,4.88,9.1]:
-			if absf(x)>8 and z>25:continue
-			if x==0 and z<21:continue
-			var pos=Vector3(x,0,z)
-			movable("Desk1" if x!=0 else "Desk0",pos,14.7,1,0,"Masă")
-			for t in [-1,1]:
-				movable("Chair"+str((int(z)+t)%3),pos+Vector3(t*1.42,0,0),3.7,1,-t*PI*.5,"Scaun")
-			if int(z+x)%2==0:
-				movable("Plate",pos+Vector3(-.39,.95,.05),.41,1,0,"Farfurie")
-				movable("Taco" if z>22 else "Croissant",pos+Vector3(-.39,1.046,.05),.41,.84,0,"Gustare")
-				movable("CoffeeCup",pos+Vector3(.39,.96,-.13),.35,1,0,"Cafea")
-	for i in 3:
-		movable(["Burger","Pizza","Cola"][i],pad+Vector3((i-1)*1.23,1.26,0),1.0,.86,0,["Burger","Pizza","Suc"][i])
+	declutter()

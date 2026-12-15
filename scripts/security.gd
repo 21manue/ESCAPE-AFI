@@ -17,7 +17,7 @@ static func prepare(c,n,i):
 	n.last=n.home
 	n.cool=0.0
 	n.retry=0.0
-	n.route=c.loops.park if i==8 else c.loops.plaza if i==6 else c.loops[-6.4 if n.home.y< -3 else 0.0]
+	n.route=c.loops.terrace if i==6 else c.loops.plaza if i==8 else c.loops[-6.4 if n.home.y< -3 else 0.0]
 	n.step=1 if i%2 else -1
 	n.i=0
 	for j in n.route.size():

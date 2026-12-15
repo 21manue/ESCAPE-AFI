@@ -87,10 +87,10 @@ func build():
 		bag.preview.dress(preload("res://scripts/items.gd").new())
 		remove_child(world)
 		world.queue_free()
-	world=get_node_or_null("FoodCourt")
-	if not world:
-		world=preload("res://scenes/Mall.scn").instantiate()
-		add_child(world)
+	# The AFI mall is generated at start from scripts/afi (layout, shell, shops, placeholders).
+	world=preload("res://scripts/market.gd").new()
+	world.name="FoodCourt"
+	add_child(world)
 	world.process_mode=Node.PROCESS_MODE_PAUSABLE
 	preload("res://scripts/workshop.gd").install(world)
 	world.collection.finish(world)
@@ -99,7 +99,7 @@ func build():
 	world.add_child(crowd)
 	crowd.setup(world,self)
 	buddy=preload("res://scripts/mochi.gd").new()
-	buddy.position=Vector3(1.48,.78,5.51)
+	buddy.position=player_start()+Vector3(1.6,.75,1.2)
 	world.add_child(buddy)
 	world.props.append(buddy)
 	items=preload("res://scripts/items.gd").new()
@@ -151,6 +151,9 @@ func build():
 		audio.at("mall",Vector3(6,2,-11))
 		audio.get_child(-1).name="Kitchen"
 
+func player_start():
+	return preload("res://scripts/player.gd").START
+
 func apply(window):
 	for id in ["Master"]+audio.buses:audio.volume(id,settings[id]*.01)
 	orbit.sensitivity=settings.sens*.01
@@ -168,7 +171,7 @@ func apply(window):
 		world.set_meta("lamps",world.find_children("*","OmniLight3D",true,false)+world.find_children("*","SpotLight3D",true,false))
 		world.set_meta("kits",world.find_children("Kit_*","MultiMeshInstance3D",true,false))
 	shadow_slots=[0,3,6][high]
-	render_scale=[.72,.87,1.0][high]
+	render_scale=1.0
 	for l in world.get_meta("lamps"):
 		if not is_instance_valid(l):continue
 		l.shadow_enabled=false
@@ -181,15 +184,15 @@ func apply(window):
 	world.env.ssr_enabled=high==2
 	world.env.sdfgi_enabled=high==2
 	world.env.volumetric_fog_enabled=high==2
-	# Temporal jitter and history resolve fine geometry in motion at native resolution.
-	get_viewport().use_taa=high>0
-	get_viewport().screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA if high==0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	# No antialiasing and no reduced render buffer: TAA, FXAA and FSR all blurred the picture.
+	get_viewport().use_taa=false
+	get_viewport().screen_space_aa=Viewport.SCREEN_SPACE_AA_DISABLED
 	view_distance(high+1)
 	world.sun.directional_shadow_max_distance=[19.,26.,34.][high]
 	get_viewport().msaa_3d=Viewport.MSAA_DISABLED
 	# Keep the interface at native resolution. Balanced uses probe reflections
 	# and a smaller render buffer with a temporal resolve on thin geometry.
-	var ratio=[.72,.87,1.0][high]
+	var ratio=1.0
 	get_viewport().scaling_3d_mode=Viewport.SCALING_3D_MODE_FSR if ratio<1.0 else Viewport.SCALING_3D_MODE_BILINEAR
 	get_viewport().scaling_3d_scale=ratio
 	if not window or DisplayServer.get_name()=="headless":return
@@ -209,7 +212,7 @@ func apply(window):
 # LOD threshold, push the near/far texture swap out and scale every visibility range.
 func view_distance(level):
 	level=clampi(level,0,3)
-	get_viewport().mesh_lod_threshold=[3.0,1.6,.9,.25][level]
+	get_viewport().mesh_lod_threshold=[1.0,.8,.5,.25][level]
 	if "anisotropic_filtering_level" in get_viewport():
 		get_viewport().anisotropic_filtering_level=[1,2,3,4][level]
 	world.collection.reach=[7.8,14.0,24.0,48.0][level]
@@ -239,7 +242,7 @@ func switch(next):
 	var title=state=="home" or (state=="options" and previous=="home")
 	if title:
 		player.face=-.35
-		player.position=Vector3(1.63,.002,7.88)
+		player.position=Vector3(-10.0,.002,6.0)
 		menu_cam.current=true
 		for ob in world.targets:ob.marker.hide()
 	else:orbit.cam.current=true
@@ -428,6 +431,8 @@ func adapt(dt):
 	var fps=fps_frames/fps_clock
 	fps_clock=0.0
 	fps_frames=0
+	# Dynamic resolution is off: a lower render scale made the game look blurry.
+	if true:return
 	var vp=get_viewport()
 	var top=render_scale
 	var cur=vp.scaling_3d_scale

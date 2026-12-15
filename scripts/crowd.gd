@@ -33,17 +33,24 @@ func setup(w,g):
 	populate()
 
 # ---------------------------------------------------------------- routes
-func edge(x,s):
-	if x< -18:return s*(10.0+7*(x+31)/13.0)
-	return -17.0+maxf(0,x-48)*5.0/48 if s<0 else 17.0-maxf(0,x-34)*7.5/62
+# Loops along the walkways of both floors of the AFI mall (scripts/afi/layout.gd, plan metres);
+# between two points walkers follow the baked navigation mesh.
+const AFI=preload("res://scripts/afi/layout.gd")
+func ring(pts,y,step=8.0):
+	var out=[]
+	for i in pts.size():
+		var a=pts[i]
+		var b=pts[(i+1)%pts.size()]
+		var n=maxi(1,int(a.distance_to(b)/step))
+		for k in n:
+			var p=a.lerp(b,float(k)/n)
+			out.append(AFI.g(p.x,p.y,y))
+	return out
 func routes():
-	var xs=[-27,-20,-12,-4,4,12,20,28,36,44,52,60,68,76,84,91]
-	for y in [-H,0.0]:
-		var loop=[]
-		for x in xs:loop.append(plan.to_global(Vector3(x,y,edge(x,-1)+2.5)))
-		var back=[]
-		for x in xs:back.push_front(plan.to_global(Vector3(x,y,edge(x,1)-2.5)))
-		loops[y]=loop+back
+	loops[-H]=ring([Vector2(4,19),Vector2(110.8,19),Vector2(110.8,57),Vector2(4,57)],-H)
+	loops[0.0]=ring([Vector2(3,12),Vector2(112.8,12),Vector2(112.8,64),Vector2(3,64)],0.0)
+	loops["plaza"]=ring([Vector2(-6,12),Vector2(-16,24),Vector2(-16,52),Vector2(-6,64)],-H,6.0)
+	loops["terrace"]=ring([Vector2(149.8,16),Vector2(157.8,16),Vector2(157.8,60),Vector2(149.8,60)],0.0,6.0)
 	var paths=plan.get_node_or_null("Trasee")
 	if paths:
 		for k in paths.get_meta_list():
@@ -217,17 +224,12 @@ func populate():
 				n.state="sit"
 				n.puppet.position.y+=st[2]
 				seated+=1
-	for p0 in [Vector3(-19,0,-6),Vector3(18,0,12),Vector3(68,0,-10),Vector3(2,-H,-12),Vector3(34,-H,10),Vector3(80,-H,0),Vector3(118,-H,6),Vector3(25,-H,-10),Vector3(176,-H,-2)]:
-		var n=spawn("guard",plan.to_global(p0),0.0,"183669")
+	for q in [Vector3(20,19,-H),Vector3(72.8,57,-H),Vector3(111.0,46,-H),Vector3(130.8,62,-H),Vector3(20,12,0),Vector3(72.8,64,0),Vector3(122.8,20,0),Vector3(112,56,0),Vector3(-10,38,-H)]:
+		var n=spawn("guard",AFI.g(q.x,q.y,q.z),0.0,"183669")
 		preload("res://scripts/security.gd").prepare(self,n,guards.size())
 		guards.append(n)
 	print("Crowd: ",npcs.size()," NPCs, staff ",staffed,", seated ",seated)
 func uniform_for(s):
-	var th=preload("res://scripts/stores.gd").THEMES
-	for k in th:
-		if th[k][0]==s.node.get_meta("store",""):
-			var c=Color(th[k][2])
-			return th[k][2] if c.get_luminance()<.8 else th[k][3]
 	return "147587"
 
 # ---------------------------------------------------------------- behaviour

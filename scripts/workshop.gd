@@ -4,22 +4,6 @@ static func install(room):
 	var add=preload("res://assets/Workshop.glb").instantiate()
 	for obj in add.get_children():room.models[obj.name]=obj.mesh
 	add.free()
-	# Preserve the original scene. Replace the fixed tables, place settings and sofas in place.
-	for side in [-1,1]:
-		for z in [-6.4,0,6.6,13.43]:
-			var sofa=z>10
-			var pos=Vector3((5.4 if sofa else 6.7)*side,0,z)
-			for n in room.get_children():
-				if not (n is StaticBody3D or n is MeshInstance3D):continue
-				if n.position.slide(Vector3.UP).distance_to(pos)>.7 or n.position.y>1.49:continue
-				if n is MeshInstance3D and n.mesh is PlaneMesh and n.position.y>.014:continue
-				n.free()
-			if sofa:
-				room.movable("Sofa",pos,32,1,PI,"Canapea").difficulty=1.84
-			else:
-				room.movable("Desk1" if z==0 else "Desk0",pos,14.7,1,0,"Masă").difficulty=1.22
-				room.movable("Plate",pos+Vector3(-.34,.973,0),.34,1,0,"Farfurie")
-				room.movable("Slice" if side==1 else "Burger",pos+Vector3(-.34,1.091,-.124),.25,.41,0,"Gustare")
 	for ob in room.props:
 		compound(room,ob)
 		if ob.mass>8 and ob.key not in ["Cart","Mop"]:ob.sound_material="thump"
@@ -38,24 +22,6 @@ static func install(room):
 					m.visibility_range_end_margin=5
 					m.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 					if extent<.57:m.cast_shadow=0
-	# String lights and striped storefront trim in the original palette.
-	for j in range(4):
-		var g=room.group_at(Vector3.ZERO,j*PI*.5)
-		for s in [-1,1]:
-			for i in 9:
-				var p=Vector3(s*(1.06+i*1.41),5.79,-10.65)
-				var ball=SphereMesh.new()
-				ball.radius=.075
-				ball.height=.15
-				ball.radial_segments=10
-				ball.rings=5
-				var v=room.mesh(g,ball,p)
-				v.material_override=room.material("ffdb8d",true)
-				v.cast_shadow=0
-			room.box(g,Vector3(6.7*s,5.866,-10.65),Vector3(11.45,.047,.05),room.INK,0)
-		for x in [-12.4,12.4]:
-			var pot=room.fixed("Plant",Vector3(x,0,-12.88),0,1.41,Vector3(.89,2.1,.89),g)
-			pot.rotation.y=j
 	room.env.ssao_radius=1.09
 	room.env.ssao_intensity=3.64
 	room.env.ambient_light_energy=.55
